@@ -449,6 +449,7 @@ class StundenzettelManager:
         self.cal_status: dict[str, Any] = {"ok": None, "last": None, "error": None, "can": []}
         self.errors: list[dict[str, Any]] = []
         self._snap_cache: tuple[int, dict[str, Any]] | None = None
+        self._sum_cache: tuple[int, str, dict[str, Any]] | None = None  # 🐢 summary() nur 1× rechnen statt 10× (5 Sensoren × Wert + Zusatz)
         self._rev = 0
         self._pin_fails = 0
         self._pin_locked_until = 0.0
@@ -466,6 +467,7 @@ class StundenzettelManager:
             d["settings"] = {**DEFAULT_SETTINGS, **(raw.get("settings") or {})}
             d["settings"].pop("place_gps", None)  # 📍 „Hier merken“ aus 1.0.2-beta.2 gibt es nicht mehr
         self.data = d
+        self._rev += 1  # 🧮 Gemerktes (snapshot/summary) gilt nach dem Laden nicht mehr
 
     def _save(self) -> None:
         self._rev += 1
@@ -531,8 +533,10 @@ class StundenzettelManager:
         self._unsubs.clear()
 
     async def _tick(self, _now: datetime | None = None) -> None:
+        rev = self._rev
         await self.async_sync()
-        self._notify()  # 🕒 „Konto heute“ ändert sich auch ohne neue Einträge (neuer Tag)
+        if self._rev == rev:  # 🐢 hat der Abgleich schon gespeichert (= schon gemeldet), nicht ein zweites Mal melden
+            self._notify()  # 🕒 „Konto heute“ ändert sich auch ohne neue Einträge (neuer Tag)
 
     def _watch_person(self) -> None:
         self._watch_place()
@@ -604,6 +608,16 @@ class StundenzettelManager:
         return compute_months(self.data["days"], self.data["months"], self.settings, self.today())
 
     def summary(self) -> dict[str, Any]:
+        """📊 Zahlen für Sensoren + Karte – gemerkt, bis sich etwas ändert (_rev) oder ein neuer Tag beginnt."""
+        day = self.today().isoformat()
+        c = self._sum_cache
+        if c and c[0] == self._rev and c[1] == day:
+            return dict(c[2])
+        s = self._summary()
+        self._sum_cache = (self._rev, day, s)
+        return dict(s)
+
+    def _summary(self) -> dict[str, Any]:
         months = self.months()
         key = self.today().strftime("%Y-%m")
         idx = next((i for i, m in enumerate(months) if m["month"] == key), None)  # 📍 heute zählt – nicht der letzte Monat mit Einträgen
@@ -842,6 +856,30 @@ class StundenzettelManager:
             if days.pop(iso, None) is not None:
                 self._log(user, f"🗑️ {iso} gelöscht")
                 self._dirty_cal.add(iso)
+        elif t == "note_set":
+            # 📝 Notiz-Leiste: nur die Notiz eines Tages ändern – Uhrzeiten bleiben, wie sie sind
+            iso = str(op.get("date", ""))
+            if not _DATE_RE.match(iso):
+                raise HomeAssistantError("Datum fehlt (so geht's: 2026-11-04)")
+            note = str(op.get("note") or "").strip()[:500]
+            e = days.get(iso)
+            stamp = self.data.get("stamp")
+            if e:
+                if note:
+                    e["note"] = note
+                else:
+                    e.pop("note", None)
+                if e.get("source") == "calendar":
+                    e["note_own"] = True  # ✋ Kalender liefert weiter die Zeiten, die Notiz gehört ab jetzt dir
+                self._dirty_cal.add(iso)
+            elif stamp and stamp.get("date") == iso:
+                if note:
+                    stamp["note"] = note  # ⏱️ eingestempelt, Tag gibt's noch nicht → Notiz wartet am Stempel
+                else:
+                    stamp.pop("note", None)
+            else:
+                raise HomeAssistantError("Für diesen Tag gibt es noch keinen Eintrag – erst Kommen/Gehen eintragen")
+            self._log(user, f"📝 {iso}: Notiz geändert")
         elif t == "stamp_in":
             self._stamp_in(op.get("ts"), "⏱️ Eingestempelt", user)
         elif t == "stamp_out":
@@ -987,6 +1025,8 @@ class StundenzettelManager:
         new = {"kind": "work", "start": hhmm(start), "end": hhmm(max(mins, start)), "source": "stamp"}
         if e and e.get("note"):
             new["note"] = e["note"]
+        elif stamp.get("note"):
+            new["note"] = stamp["note"]  # 📝 Notiz aus der Notiz-Leiste, während du eingestempelt warst
         if e and e.get("event_uid"):
             new["event_uid"] = e["event_uid"]
         self.data["days"][iso] = new
@@ -1050,6 +1090,11 @@ class StundenzettelManager:
                             e["pause"] = pause
                         if note:
                             e["note"] = note
+                        if cur and cur.get("note_own"):  # 📝 Notiz aus der Notiz-Leiste bleibt, der Kalender liefert nur die Zeiten
+                            e.pop("note", None)
+                            if cur.get("note"):
+                                e["note"] = cur["note"]
+                            e["note_own"] = True
                         if getattr(ev, "uid", None):
                             e["event_uid"] = ev.uid
                         if a.date() == today and b > dt_util.now():

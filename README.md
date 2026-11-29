@@ -6,7 +6,7 @@
 
 **Schluss mit dem Stundenzettel von Hand.** Die Karte holt sich deine Arbeitszeit aus dem Kalender (oder du stempelst per Knopf bzw. automatisch per Handy), zieht die Pause ab und führt dein **Überstunden-Konto** – genau wie der alte Papier-Zettel: Summe, Bezahlt, Ü.-Alt, Ü.-Gesamt.
 
-Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=misterm2310&repository=stundenzettel-card&category=integration) [![Integration hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=stundenzettel)
+Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=misterm2310&repository=stundenzettel-card&category=integration) [![Integration hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=stundenzettel) [![Downloads](https://img.shields.io/github/downloads/misterm2310/stundenzettel-card/total?label=Downloads)](https://github.com/misterm2310/stundenzettel-card/releases)
 
 ![Vorschau – Stundenzettel (nur ausgedachte Zeiten)](docs/screenshot.png)
 
@@ -23,9 +23,10 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 - 📤 **Oder andersrum**: Die Karte ist die Chefin und schreibt deine Zeiten in den Termin. Krank oder Urlaub → der Arbeits-Termin verschwindet. Fehlt ein Termin, legt die Karte ihn wieder an; „Alle Tage in den Kalender schreiben“ holt ganze Zeiträume nach. (Google kann über Home Assistant nicht ändern – die Karte löscht dann und legt neu an.)
 - ⏱️ **Kommen & Gehen** als zwei Felder oben unter Heute (antippen, Uhrzeit ändern, fertig), ⏱️ „jetzt“ zum Stempeln – oder **automatisch**, wenn dein Handy in die Zone „Arbeit“ kommt bzw. sie verlässt. Zeiten auf 5 oder 15 Minuten runden.
 - ⚖️ **Überstunden-Konto** wie auf Papier: Summe − Bezahlt = Plus/Minus, Ü.-Alt + Plus/Minus = Ü.-Gesamt. Im laufenden Monat fair: **Soll nur bis heute**. 💶 **Ü.-Alt laut Lohnabrechnung** pro Monat eintragen – die Karte rechnet mit der Zahl vom Chef weiter und zeigt die Abweichung.
-- 🏖️ **Urlaub, ½ Urlaub, Krank, Kind krank, Feiertag, Frei, Pauschal** (z. B. Samstag für feste Euro – zählt nicht zu den Stunden). Resturlaub und Kranktage pro Jahr. **½ Urlaub** zählt die Hälfte (plus was du an dem Tag noch gearbeitet hast), **Kind krank** wird getrennt gezählt – fürs Kinderkrankengeld.
-- 📆 **Urlaub als Zeitraum**: „Urlaub 3.–14.“ in einem Rutsch eintragen – Wochenenden, freie Tage und Feiertage werden übersprungen. Geht auch für Krank, Kind krank und Frei.
-- 🗓️ **Urlaubsplaner mit Brückentagen**: „Nimmst du 2.–5., bleiben 12 Tage“ (über Silvester für beide Jahre) – dazu Tipps, wo 1 Urlaubstag 4 Tage frei bringt, aus deinem Feiertags-Kalender.
+- 🏖️ **Arbeit, Urlaub, Krank, Feiertag, Frei, Pauschal** (z. B. Samstag für feste Euro – zählt nicht zu den Stunden). Resturlaub und Kranktage pro Jahr. Unter Urlaub gibt's **Ganzer Tag | ½ Tag** (½ zählt die Hälfte plus was du an dem Tag noch gearbeitet hast), unter Krank **Ich | Kind** – Kind krank wird getrennt gezählt, fürs Kinderkrankengeld.
+- 📆 **Mehrere Tage auf einmal**: im Tag bei Urlaub, Krank oder Frei einfach **„Bis“** wählen (z. B. „bis Freitag“) und einmal speichern – oder „Urlaub 3.–14.“ über den Urlaubsplaner. Wochenenden, freie Tage und Feiertage werden übersprungen.
+- 🏝️ **Urlaubs-Countdown** in Heute: „noch 12 Arbeitstage bis Urlaub (ab Mo 07.12.)“ – zählt ab morgen nur echte Arbeitstage (ohne Wochenende, Feiertage, Frei, Krank). Kein Urlaub eingetragen → die Zeile bleibt weg.
+- 🗓️ **Urlaubsplaner mit Brückentagen** (im Tag unter Urlaub → „Urlaub planen“ oder Heute → 📆 Mehrere Tage): „Nimmst du 2.–5., bleiben 12 Tage“ (über Silvester für beide Jahre) – dazu Tipps, wo 1 Urlaubstag 4 Tage frei bringt, aus deinem Feiertags-Kalender.
 - ✂️ **Geteilter Tag**: zwei Zeitblöcke an einem Tag (z. B. 6–11 und 13–17, dazwischen Arzt) – die Lücke zählt schon als Pause.
 - 🔍 **Notizen-Suche** über alle Tage: „Wann war ich in Lünen?“ – Treffer antippen springt zum Tag.
 - ⚠️ **Kalender-Konflikt**: Steht im Kalender Urlaub/Krank, aber du hast gestempelt (oder „Arbeiten“ im Kalender, bei dir Urlaub), sagt die Karte unter Heute Bescheid – „Ansehen“ oder „Passt so“.
@@ -40,7 +41,7 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 - 📤 **Drucken & Teilen** für Monat und Jahr: als **PDF** (WhatsApp, Mail, iPhone-Druck), drucken oder als Text – unten mit ✍️ **Unterschrift-Linien** für dich und den Chef, 📄 **CSV**, 💾 **Sicherung**, 📜 **Verlauf**, 📌 **Seitenleiste**.
 - 📱 **Offline-App** fürs Handy: stempeln und Tage eintragen auch **ohne Netz** (z. B. im Keller der Baustelle) – wird nachgeschickt, die Uhrzeit vom Knopfdruck bleibt. Kurzbefehle „Kommen“ und „Gehen“ am App-Symbol, Fingerabdruck-Sperre.
 - 📅 **Tage blättern** in Heute: ‹ › oben in der Stunden-Kachel oder wischen.
-- 📝 **Schnellwähler für Notizen**: deine 6 häufigsten Orte und 6 Tätigkeiten als Knöpfe (lernt aus deinen Notizen), jeder Ort in einer neuen Zeile. 📍 **Ort vom Handy**: In ⚙️ → Stempeln per Handy den Sensor „… Geocoded location“ deiner HA-App wählen – dann steht der Ort, an dem du gerade bist (z. B. Lünen), vorne und ist schon vorgewählt.
+- 📝 **Notiz-Leiste**: An Arbeitstagen stehen unter Heute direkt unter Kommen/Gehen deine 6 häufigsten Orte und 6 Tätigkeiten als Knöpfe (lernt aus deinen Notizen) – **1 Tipp, schon steht es in der Notiz**, auch beim Stempeln und ohne Netz, mit ↩️ Rückgängig. Jeder Ort kommt in eine neue Zeile. Steht nur „Baustelle“ aus dem Kalender drin, wird es durch den Ort ersetzt (Wort einstellbar unter ⚙️ → Notizen); die Uhrzeiten aus dem Kalender bleiben. Im Tag-Formular gibt's dieselben Knöpfe (nur bei Arbeit). 📍 **Ort vom Handy**: In ⚙️ → Stempeln per Handy den Sensor „… Geocoded location“ deiner HA-App wählen – dann steht der Ort, an dem du gerade bist (z. B. Lünen), vorne und ist schon vorgewählt.
 - 👥 **Mehrere Stundenzettel**: Für eine zweite Person mit eigener Firma die Integration einfach nochmal hinzufügen (eigener Name) – eigene Zettel, eigene PIN, eigene Sensoren. Im Karten-Editor wählst du, welchen Stundenzettel die Karte zeigt.
 - 🔒 **PIN-Sperre** für ⚙️, fürs Ändern im Monat und älterer Tage (Heute und gestern gehen frei) oder die ganze Karte – prüft auch ohne Netz, sperrt nach 10 Minuten wieder.
 - 🌍 **Deutsch und Englisch** (automatisch wie dein Home Assistant).
@@ -166,6 +167,10 @@ actions:
 ---
 
 ## 💙 Gefällt dir der Stundenzettel?
+
+⭐ **Gefällt dir die Karte? Gib uns einen Stern:** Auf [GitHub](https://github.com/misterm2310/stundenzettel-card) oben rechts auf „⭐ Star“ tippen (kostenloses GitHub-Konto nötig) – so sehe ich, wie vielen die Karte gefällt, und andere finden sie leichter. Den Knopf gibt es auch unter ⚙️ → Credits.
+
+📊 **Download-Zähler:** Das Schild „Downloads“ oben zählt, wie oft die fertige ZIP-Datei der Releases (Betas und offizielle Versionen zusammen) geladen wurde. Das zählt nur GitHub, von dir wird nichts übertragen. Unter ⚙️ → Credits steht dieselbe Zahl als „📥 rund N Downloads (Stand letztes Release)“: Sie wird beim Release in die ZIP gepackt, die Karte fragt nie selbst bei GitHub nach.
 
 Er ist und bleibt **kostenlos**. Wenn du magst, kannst du mir ganz freiwillig eine kleine Spende per PayPal schicken: [paypal.me/MarcoStrickmann](https://paypal.me/MarcoStrickmann). Den Link gibt es auch unter ⚙️ → Credits. Der Feierabend-Kaffee geht auf dich. ☕
 
