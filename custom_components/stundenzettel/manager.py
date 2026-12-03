@@ -986,6 +986,9 @@ class StundenzettelManager:
             return {k: bool(v) for k, v in (value or {}).items() if k in ("monat", "jahr", "stat")}
         if key == "conflict_ok":  # ⚠️ weggeklickte Kalender-Konflikte – nur die letzten 100
             return [str(x)[:40] for x in (value or []) if re.fullmatch(r"\d{4}-\d{2}-\d{2}:[a-z_]+:[a-z_]+", str(x))][-100:]
+        if key == "day_closed":  # ✅ „Tag abschließen“ – nur ein echtes Datum oder leer (= wieder offen)
+            v = str(value or "").strip()
+            return v if _DATE_RE.match(v) else ""
         if key == "plan":
             plan = {}
             for wd, se in (value or {}).items():

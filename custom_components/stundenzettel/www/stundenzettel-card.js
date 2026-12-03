@@ -3,7 +3,7 @@
  * Alle Daten liegen in deinem Home Assistant (Integration „Stundenzettel“) – die Karte zeigt nur an und schickt Änderungen.
  */
 
-const SZ_VERSION = "1.0.3";
+const SZ_VERSION = "1.0.4-beta.1";
 const REPO = "https://github.com/misterm2310/stundenzettel-card";
 const PAYPAL = "https://paypal.me/MarcoStrickmann";
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -28,6 +28,7 @@ const SZ_KGROUP = { urlaub_halb: "urlaub", kind_krank: "krank" };
 const szKGroup = (k) => SZ_KGROUP[k] || k;
 const SOURCE = { calendar: "📅 aus dem Kalender", stamp: "⏱️ gestempelt", card: "✍️ von Hand", import: "📥 Import", holiday: "🎌 Feiertags-Kalender" };
 const SZ_NEWS = [
+  ["1.0.4-beta.1", "✅ <b>Tag abschließen:</b> Feierabend und alles eingetragen? In „Heute“ beim „Eintrag für heute“ auf <b>✅ Tag abschließen</b> tippen – Kommen/Gehen und die Notiz-Leiste verschwinden, nur der Eintrag bleibt stehen. Gilt nur für diesen Tag (morgen ist alles wieder da), auf allen Geräten, und „🔓 Wieder öffnen“ holt alles zurück · 🇬🇧 <b>Englische Anleitung komplett:</b> Die README auf Englisch ist jetzt so ausführlich wie die deutsche · 🧪 <b>Mehr Tests</b> und ein 🐶 <b>Wachhund</b> (Dependabot), der einmal im Monat schaut, ob die Prüf-Automatik veraltet ist – merkst du nichts von, macht spätere Betas aber sicherer"],
   ["1.0.3", "🎉 <b>Version 1.0.3</b>: Alles aus 3 Betas ist jetzt fest drin – danke fürs Testen!"],
   ["1.0.3-beta.3", "🏝️ <b>Urlaubs-Countdown:</b> In „Heute“ steht klein „noch 12 Arbeitstage bis Urlaub (ab Mo 07.12.)“ – gezählt werden nur echte Arbeitstage, ohne Wochenende, Feiertage, Frei und Krank. Kein Urlaub eingetragen? Dann bleibt die Zeile weg · 📥 <b>Download-Zahl in den Credits:</b> Unter 🙏 Credits steht „rund N Downloads (Stand letztes Release)“. Die Zahl kommt beim Release mit in die ZIP – die Karte fragt nie bei GitHub nach · 🐢 <b>Sensoren rechnen nur noch einmal:</b> Die 5 Stundenzettel-Sensoren haben bei jedem Abgleich 10× alles neu gerechnet (HA warnte „took 2.6 seconds“). Jetzt wird einmal gerechnet und gemerkt, bis sich etwas ändert – gleiche Zahlen, viel weniger Arbeit für deinen Pi"],
   ["1.0.3-beta.2", "⭐ <b>Stern-Knopf in den Credits:</b> Gefällt dir die Karte? Unter 🙏 Credits führt „⭐ Gib uns einen Stern“ direkt zu GitHub · 📦 <b>Download-Zähler:</b> Jede neue Version hängt jetzt als fertige ZIP-Datei am Release, HACS lädt diese ZIP – so zählt GitHub endlich mit, wie oft die Karte geladen wird (Schild oben im README). Es wird nichts getrackt und nichts von dir übertragen."],
@@ -525,6 +526,8 @@ input.swchk:checked::after { left:20px; }
 .ghead { display:flex; align-items:center; gap:6px; font-size:.8em; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--secondary-text-color); padding:12px 4px 2px; }
 .ghead .gdot { width:22px; height:22px; flex:none; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--gc, var(--pc)) 18%, transparent); color:var(--gc, var(--pc)); }
 .ghead .gdot ha-icon { --mdc-icon-size:16px; }
+.ghead .grow { flex:1; }
+.ghead .dclose { text-transform:none; letter-spacing:0; font-weight:600; }
 .ghead.click { cursor:pointer; border-radius:10px; }
 .ghead.click:hover { background:var(--secondary-background-color, rgba(127,127,127,.08)); }
 .ghead .chev { display:inline-flex; color:var(--secondary-text-color); }
@@ -1411,9 +1414,13 @@ class StundenzettelCard extends HTMLElement {
     }
     if (isToday) h += this._payslipHint(cur) + this._conflictHtml();
     h += this._todayHero(d, iso);
-    h += this._kgHtml(d, iso);
-    h += this._noteBar(d, iso);
-    h += `<div class="ghead"><span class="gdot" style="--gc:#1e88e5">${ic("calendar-today")}</span><span>Eintrag für ${isToday ? "heute" : `${WD_LONG[wdOf(iso)]} ${dm(iso)}`}</span></div>`;
+    // ✅ „Tag abschließen“: Kommen/Gehen und Notiz-Leiste verschwinden, nur der Eintrag bleibt
+    const e = d.days[iso], running = d.stamp && d.stamp.date === iso;
+    const closed = st.day_closed === iso && !!e && !running;
+    if (!closed) h += this._kgHtml(d, iso) + this._noteBar(d, iso);
+    const closeBtn = closed ? `<button class="btn small dclose" data-a="dayclose" data-v="" title="Kommen/Gehen und Notiz wieder zeigen">${ic("lock-open-variant-outline")}Wieder öffnen</button>`
+      : e?.kind === "work" && !running ? `<button class="btn small dclose" data-a="dayclose" data-v="${iso}" title="Kommen/Gehen und Notiz ausblenden – nur der Eintrag bleibt">${ic("check-circle-outline")}Tag abschließen</button>` : "";
+    h += `<div class="ghead"><span class="gdot" style="--gc:${closed ? "#43a047" : "#1e88e5"}">${ic(closed ? "check-circle-outline" : "calendar-today")}</span><span>Eintrag für ${isToday ? "heute" : `${WD_LONG[wdOf(iso)]} ${dm(iso)}`}</span>${closeBtn ? `<span class="grow"></span>${closeBtn}` : ""}</div>`;
     h += this._dayRows([iso], true);
     if (!d.days[iso] && this._open !== iso) {
       const p = this._plan(iso);
@@ -2172,6 +2179,7 @@ class StundenzettelCard extends HTMLElement {
       ["⏱", "Kommen & Gehen", "zwei Felder, ⏱️ oder Handy", `<p>Unter <b>Heute</b> stehen oben zwei Felder: <b>Kommen</b> und <b>Gehen</b>. Antippen, Uhrzeit ändern – fertig, der Tag ist eingetragen und die Pause abgezogen. ⏱️ neben „Kommen“ stempelt jetzt ein (die Stunden laufen mit), ⏱️ neben „Gehen“ stempelt aus. Noch bequemer: ⚙️ → <b>Stempeln per Handy</b>, dann macht das dein Handy, sobald du in die Zone „Arbeit“ kommst bzw. sie verlässt.</p>`],
       ["📅", "Der Kalender", "lesen und zurückschreiben", `<p>Die Karte holt sich alle 15 Minuten den Termin „Arbeiten“ (Anfang, Ende, Notiz und „(+0,50 h Pause)“). Mit <b>„Änderungen in den Kalender schreiben“</b> geht es auch andersrum: Was du in der Karte einträgst, landet im Termin. Krank oder Urlaub? Dann verschwindet der Arbeits-Termin. Fehlt ein Termin, legt die Karte ihn wieder an, und mit <b>„Alle Tage in den Kalender schreiben“</b> holst du einen ganzen Zeitraum nach.</p><p>✋ Einen Tag, den du in der Karte geändert hast, fasst der Kalender nie wieder an.</p>`],
       ["✍", "Tag eintragen oder ändern", "antippen, ändern, speichern", `<p>Tippe auf einen Tag (unter <b>Heute</b> oder <b>Monat</b>). Oben wählst du die Art: <b>Arbeit, Urlaub, Krank, Feiertag, Frei</b> oder <b>Pauschal</b> (z. B. Samstag für feste Euro – zählt nicht zu den Stunden). Pause leer lassen = automatisch.</p><p>Unter <b>Urlaub</b> wählst du <b>Ganzer Tag</b> oder <b>½ Tag</b> – ½ Urlaub zählt die Hälfte (z. B. 4 von 8 Std.) und einen halben Urlaubstag; hast du die andere Hälfte gearbeitet, trägst du die Zeit dazu ein. Unter <b>Krank</b> wählst du <b>Ich</b> oder <b>Kind</b> – Kind krank zählt wie Krank, wird aber getrennt gezählt (fürs Kinderkrankengeld).</p><p>📆 Bei Urlaub, Krank und Frei gibt es das Feld <b>„Bis“</b>: z. B. „bis Freitag“ antippen, einmal speichern – fertig sind alle Tage. Wochenenden und Feiertage werden übersprungen.</p>`],
+      ["✅", "Tag abschließen", "nur der Eintrag bleibt", `<p>Feierabend und alles eingetragen? Tippe in <b>Heute</b> rechts neben „Eintrag für heute“ auf <b>✅ Tag abschließen</b>. Dann verschwinden Kommen/Gehen und die Notiz-Leiste – übrig bleibt nur der Eintrag. Das gilt nur für diesen einen Tag (am nächsten Tag ist alles wieder da) und auf allen Geräten. Doch noch was ändern? <b>🔓 Wieder öffnen</b> oder den Eintrag antippen.</p><p>Den Knopf gibt es nur an Arbeitstagen, die schon eingetragen sind – solange du eingestempelt bist, nicht (erst ausstempeln).</p>`],
       ["📝", "Notiz-Leiste", "Ort mit einem Tipp", `<p>An Arbeitstagen steht unter <b>Heute</b> direkt unter Kommen/Gehen die <b>Notiz-Leiste</b>: deine häufigsten <b>Orte</b> (📍 der Ort vom Handy ganz vorne) und <b>Tätigkeiten</b>. Ein Tipp auf einen Ort beginnt eine neue Zeile „Lünen - “, ein Tipp auf eine Tätigkeit hängt sie hinten an. Gespeichert ist <b>sofort</b> – auch beim Stempeln und ohne Netz. Vertippt? Unten „↩️ Rückgängig“.</p><p>Steht nur „Baustelle“ in der Notiz (z. B. aus dem Kalender-Termin), wird es durch den Ort ersetzt – das Wort stellst du unter ⚙️ → <b>Notizen</b> ein. Die Uhrzeiten aus dem Kalender bleiben dabei, wie sie sind.</p>`],
       ["✂", "Geteilter Tag", "zwei Zeitblöcke an einem Tag", `<p>Morgens 6–11 gearbeitet, dann Arzt, ab 13 bis 17 weiter? Tag antippen → <b>„Zweiter Zeitblock“</b> → beide Zeiten eintragen. Die Karte zählt beide Blöcke zusammen, die Lücke dazwischen gilt schon als Pause – die Pausen-Regel zieht nur noch ab, was fehlt. Beispiel: 5 + 4 = <b>9,00 Std.</b> (die 2 Stunden Lücke sind mehr als die 0,50 Pause).</p>`],
       ["🏖", "Urlaub planen", "Zeitraum & Brückentage", `<p>Unter <b>Heute → 📆 Mehrere Tage</b> oder im Tag unter <b>Urlaub → Urlaub planen</b>: Von und Bis wählen, z. B. <b>Urlaub 3.–14.</b> Die Karte zeigt sofort, wie viele Urlaubstage das kostet und wie viele danach übrig bleiben. Wochenenden, freie Tage aus deinem normalen Tag und Feiertage werden übersprungen. Geht auch für Krank, Kind krank und Frei.</p><p>🌉 Darunter stehen <b>Brückentage</b>: z. B. „Fr 15.05.: 1 Urlaubstag → 4 Tage frei“. Antippen trägt den Zeitraum oben ein. Für die Feiertage deines Bundeslandes: ⚙️ → Kalender → „Feiertage automatisch“ (sonst kennt die Karte nur die bundesweiten).</p>`],
@@ -2449,6 +2457,9 @@ class StundenzettelCard extends HTMLElement {
         ta.value = szNoteAdd(ta.value, a === "nplace" ? "place" : "act", v, this._ph());
         ta.rows = Math.max(2, ta.value.split("\n").length); ta.blur(); return; // ⌨️ kein Fokus → Tastatur bleibt unten
       }
+      case "dayclose": // ✅ Tag abschließen / wieder öffnen (gilt nur für diesen einen Tag)
+        if (await this._set("day_closed", v || "")) this._toast(v ? "✅ Tag abgeschlossen – Feierabend!" : "🔓 Tag wieder offen");
+        return;
       case "nbplace": case "nbact": { // 📝 Notiz-Leiste: sofort speichern (Uhrzeiten bleiben)
         const e = d.days[iso], stamp = !e && d.stamp?.date === iso ? d.stamp : null;
         if (!e && !stamp) return;

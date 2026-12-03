@@ -4,67 +4,201 @@
 
 🇩🇪 **Deutsch?** → [README auf Deutsch](README.md)
 
-**No more handwritten timesheets.** The card takes your working hours from your calendar (or you clock in by button, or automatically by phone zone), subtracts the break and keeps your **overtime balance** – just like the old paper sheet.
+**No more handwritten timesheets.** The card takes your working hours from your calendar (or you clock in by button, or automatically by phone), subtracts the break and keeps your **overtime balance** – just like the old paper sheet: total, paid, carried over, new balance.
 
 One click opens it right in your Home Assistant: [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=misterm2310&repository=stundenzettel-card&category=integration) [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=stundenzettel) [![Downloads](https://img.shields.io/github/downloads/misterm2310/stundenzettel-card/total?label=Downloads)](https://github.com/misterm2310/stundenzettel-card/releases)
 
 ![Preview – Stundenzettel (made-up times only)](docs/screenshot.png)
 
-> 🔒 **Your times stay with you.** Everything lives only in your Home Assistant. No cloud. This repo contains made-up example data only.
+> 🔒 **Your times stay with you.** Everything lives only in your Home Assistant. No cloud, no third-party server. This repo contains made-up example data only.
 
-> 🧪 **Brand new (version 0.2).** The card speaks German and English (automatically like your Home Assistant, or `language: en`).
+> 🧪 **Brand new (version 0.2).** Running in tests, but still fresh – feedback is welcome.
 
-## ✨ Features
+---
 
-- ⏱️ Today at a glance: today's hours big at the top (running while clocked in), then hours this month and overtime balance.
-- 📅 Reads a daily calendar event (default name „Arbeiten“) with start and end – every 15 minutes, including note and „(+0,50 h Pause)“.
-- 📤 Optional: writes your times back to the calendar (Google: delete + create, because Home Assistant can't edit Google events). Missing events are created again; „write all days“ catches up on a whole period.
-- ⏱️ Two fields „Kommen“/„Gehen“ (arrive/leave) under Today – tap, change the time, done. ⏱️ clocks in/out now, or automatically when your phone enters/leaves a zone. Rounding to 5 or 15 minutes.
-- ⚖️ Overtime balance per month: total − paid hours = plus/minus, previous balance + plus/minus + correction = new balance. Current month counts the target only up to today. 💶 Enter the carried-over balance from your payslip each month – the card continues with your boss's number and shows the difference.
-- 📊 Statistics: overtime curve, hours per month with target line, weekdays, vacation & sick per year, records – for one year or all years.
-- 🏖️ Work, vacation, sick, holiday, day off, flat rate days. Vacation left and sick days per year. Under vacation you pick **full day | ½ day** (½ counts half plus what you still worked that day), under sick **me | child** – child sick is counted separately (for the German child sickness benefit).
-- 📆 Several days at once: in a day with vacation, sick or day off just pick **“To”** (e.g. “until Friday”) and save once – or “vacation 3rd–14th” in the vacation planner. Weekends, days off and holidays are skipped.
-- 🏝️ Vacation countdown in Today: “12 more workdays until vacation (from Mon 07.12.)” – counts only real workdays from tomorrow (no weekends, holidays, days off, sick days). No vacation entered → the line stays hidden.
-- 🗓️ Vacation planner with bridge days (in a day under vacation → “Plan vacation” or Today → 📆 Several days): “take the 2nd–5th and 12 days are left” (across New Year for both years) plus tips where 1 vacation day gets you 4 days off, from your holiday calendar.
-- ✂️ Split day: two time blocks on one day (e.g. 6–11 and 13–17 with the doctor in between) – the gap already counts as a break.
-- 🔍 Note search across all days: “When was I in Lünen?” – tap a hit to jump to the day.
-- ⚠️ Calendar conflict: if your calendar says vacation/sick but you clocked in (or “Arbeiten” in the calendar but vacation in the card), Today shows a note – “View” or “That's fine”.
-- ☕ Break rules by duration or by the time you leave (e.g. until 12:00 → 0.25, later → 0.50), 💶 paid hours per month (with history like „until Dec 2019: 160“), corrections, 🎌 holidays from a holiday calendar.
-- 📄 Compare your employer's timesheet: pick the „Zeitsaldenliste“ PDF in a month – where their hours differ they appear left of yours (green = employer has more, red = fewer), plus their balance; „Saldo Vormonat“ can be taken over as carried-over hours with one tap. Works only with this timesheet type (PDF from a computer, no photos).
-- ⓘ Tap-help: small ⓘ next to the fields in ⚙️ instead of long texts.
-- 📥 Import an old sheet by pasting text. From Google Sheets/Excel the monthly values come along too (total, carried over, balance, 8 hours and more), otherwise „set the balance“ to the value of the paper sheet.
-- 📤 Print & share month or year as PDF (WhatsApp, mail, iPhone printing), print or as text – with ✍️ signature lines for you and your employer at the bottom, 📄 CSV, 💾 backup, 📜 log, 📌 sidebar.
-- 📱 Offline app for your phone (⚙️ → App & info → Offline app): clock in and enter days without signal, sent later with the original time – on Android (Chrome) even in the background when the app is closed. Home-screen shortcuts „Kommen“/„Gehen“, fingerprint lock.
-- 📅 Flip through days in Today: ‹ › at the top of the hours tile or swipe.
-- 👥 Several timesheets: for a second person with their own employer simply add the integration again (with its own name) – own entries, own PIN, own sensors. In the card editor you pick which timesheet the card shows.
-- 📝 Note bar: on work days your 6 most used places and 6 activities sit right under Arrive/Leave in Today (learned from your notes) – **one tap and it's in the note**, also while clocked in and offline, with ↩️ undo. Each place goes on a new line. If the note only says “Baustelle” from the calendar, the place replaces it (word adjustable under ⚙️ → Notes); the times from the calendar stay. The day form has the same buttons (work only). 📍 **Place from phone**: in ⚙️ → Clock in by phone pick your HA app's “… Geocoded location” sensor – the town you are in (e.g. Lünen) is shown first and preselected.
-- 🔒 PIN lock for ⚙️, for changes in the month and to older days (today and yesterday stay free) or the whole card (checked offline too, relocks after 10 minutes). Forgot it? Devices & services → Stundenzettel → Configure → Reset PIN.
-- ⏰ Mascot: a little alarm clock with moods and seasonal costumes (off by default). 🙈 Veil overtime, ↩️ undo, 🧘 calm mode, hide tabs.
+## ✨ What can it do?
+
+- ⏱️ **Today at a glance**: today's hours big at the top (running while clocked in), below that hours this month and your overtime balance.
+- 📅 **From your calendar**: an event „Arbeiten“ (work) with start and end? It's picked up every 15 minutes – including the note (e.g. the job site) and „(+0,50 h Pause)“.
+- 📤 **Or the other way round**: the card is the boss and writes your times into the event. Sick or on vacation → the work event disappears. If an event is missing, the card creates it again; „write all days to the calendar“ catches up on whole periods. (Google can't edit events through Home Assistant – the card then deletes and re-creates.)
+- ⏱️ **Arrive & Leave** as two fields at the top of Today (tap, change the time, done), ⏱️ „now“ to clock in/out – or **automatically** when your phone enters or leaves the zone „Arbeit“ (work). Round times to 5 or 15 minutes.
+- ⚖️ **Overtime balance** like on paper: total − paid = plus/minus, carried over + plus/minus = new balance. Fair in the running month: **target only up to today**. 💶 Enter the **carried-over balance from your payslip** each month – the card continues with your boss's number and shows the difference.
+- 🏖️ **Work, vacation, sick, holiday, day off, flat rate** (e.g. Saturday for a fixed amount in euros – doesn't count towards hours). Vacation left and sick days per year. Under vacation you pick **full day | ½ day** (½ counts half plus what you still worked that day), under sick **me | child** – child sick is counted separately (for the German child sickness benefit).
+- 📆 **Several days at once**: in a day with vacation, sick or day off just pick **„To“** (e.g. „until Friday“) and save once – or „vacation 3rd–14th“ in the vacation planner. Weekends, days off and holidays are skipped.
+- 🏝️ **Vacation countdown** in Today: „12 more workdays until vacation (from Mon 07.12.)“ – counts only real workdays from tomorrow (no weekends, holidays, days off, sick days). No vacation entered → the line stays hidden.
+- 🗓️ **Vacation planner with bridge days** (in a day under vacation → „Plan vacation“ or Today → 📆 Several days): „take the 2nd–5th and 12 days are left“ (across New Year for both years) – plus tips where 1 vacation day gets you 4 days off, from your holiday calendar.
+- ✂️ **Split day**: two time blocks on one day (e.g. 6–11 and 13–17, with the doctor in between) – the gap already counts as a break.
+- 🔍 **Note search** across all days: „When was I in Lünen?“ – tap a hit to jump to the day.
+- ⚠️ **Calendar conflict**: if your calendar says vacation/sick but you clocked in (or „Arbeiten“ in the calendar but vacation in the card), Today lets you know – „View“ or „That's fine“.
+- ☕ **Break rules** by duration (default: more than 0 h → 0.25 · more than 6 h → 0.50) **or by the time you leave** (e.g. until 12:00 → 0.25 · later → 0.50) – single days can differ.
+- 💶 **Paid hours** per month, **different in the past** (e.g. until December 2019: 160) and **corrections** (paid out, waived).
+- 🎌 **Holidays automatically** from a holiday calendar (e.g. the „Holidays“ integration for your state).
+- 🥪 **„8 hours and more“**: counts the long days (calculated without break).
+- 📊 **Statistics**: overtime curve, hours per month with target line, weekdays, vacation & sick per year, records – for one year or all years.
+- 📄 **Compare your employer's sheet**: in a month pick the „Zeitsaldenliste“ PDF – where their hours differ they appear left of yours (green = employer has more, red = fewer), plus their balance. „Saldo Vormonat“ goes in as carried-over hours with one tap. Works only with this sheet type (PDF from a computer, no photos).
+- ⓘ **Tap-help**: in ⚙️ there's a small ⓘ next to the fields instead of long texts.
+- 📥 **Take over your old sheet**: just copy from Google Sheets/Excel/PDF and paste. From spreadsheets the **monthly values** come along too (total, carried over, balance, 8 hours and more) – every old month looks like on paper. Otherwise **„set the balance“** to the value of the paper sheet.
+- 📤 **Print & share** month and year: as **PDF** (WhatsApp, mail, iPhone printing), print or as text – with ✍️ **signature lines** for you and your employer at the bottom, 📄 **CSV**, 💾 **backup**, 📜 **log**, 📌 **sidebar**.
+- 📱 **Offline app** for your phone: clock in and enter days **without signal** (e.g. in the basement of the job site) – sent later, keeping the time you pressed the button. Shortcuts „Kommen“/„Gehen“ (arrive/leave) on the app icon, fingerprint lock.
+- ✅ **Close day**: done for the day and everything entered? In Today tap **✅ Close day** next to „Today's entry“ – Arrive/Leave and the note bar disappear, only the entry stays. Applies to this one day only (tomorrow everything is back) and on all devices; **🔓 Reopen** brings everything back.
+- 📅 **Flip through days** in Today: ‹ › at the top of the hours tile or swipe.
+- 📝 **Note bar**: on work days your 6 most used places and 6 activities sit right under Arrive/Leave in Today as buttons (learned from your notes) – **one tap and it's in the note**, also while clocked in and offline, with ↩️ undo. Each place goes on a new line. If the note only says „Baustelle“ from the calendar, the place replaces it (word adjustable under ⚙️ → Notes); the times from the calendar stay. The day form has the same buttons (work only). 📍 **Place from phone**: in ⚙️ → Clock in by phone pick your HA app's „… Geocoded location“ sensor – the town you are in right now (e.g. Lünen) is shown first and preselected.
+- 👥 **Several timesheets**: for a second person with their own employer simply add the integration again (with its own name) – own entries, own PIN, own sensors. In the card editor you pick which timesheet the card shows.
+- 🔒 **PIN lock** for ⚙️, for changes in the month and to older days (today and yesterday stay free) or the whole card – checked offline too, relocks after 10 minutes.
+- 🌍 **German and English** (automatically like your Home Assistant).
+- ⏰ **Mascot**: a little alarm clock with moods and seasonal costumes (off by default).
+- 🙈 **Veil overtime**, ↩️ **undo** after deleting, 🧘 **calm mode**, hide tabs.
+
+---
 
 ## 📦 Installation
 
 Install via HACS (from Home Assistant 2026.11: Settings > Marketplace).
 
-1. **HACS → ⋮ → Custom repositories** → `https://github.com/misterm2310/stundenzettel-card`, type **Integration**.
-2. Download **Stundenzettel**, restart Home Assistant.
-3. **Settings → Devices & services → Add integration → Stundenzettel**.
-4. Add the card: `type: custom:stundenzettel-card` (options: `title`, `language: de|en`)
+1. Open **HACS**, top right **⋮ → Custom repositories**, enter `https://github.com/misterm2310/stundenzettel-card`, type **Integration**, **Add**.
+2. Search for **Stundenzettel**, **Download**, then **restart Home Assistant**.
+3. **Settings → Devices & services → Add integration → Stundenzettel** → Submit. 🎉
+4. Dashboard → **Edit → Add card → Stundenzettel**.
 
-## 🤖 Automations
+```yaml
+type: custom:stundenzettel-card
+```
 
-Sensors: `sensor.stundenzettel_ueberstunden`, `sensor.stundenzettel_stunden_diesen_monat`, `sensor.stundenzettel_resturlaub`, `sensor.stundenzettel_kranktage_dieses_jahr`, `sensor.stundenzettel_kind_krank_dieses_jahr` (child sick days), `binary_sensor.stundenzettel_eingestempelt`.
-Actions: `stundenzettel.kommen` (clock in), `stundenzettel.gehen` (clock out), `stundenzettel.tag_eintragen` (record a day), `stundenzettel.abgleichen` (sync), `stundenzettel.daten_abrufen` (get data). With several timesheets pick the one you mean in the **Timesheet** field (empty = the first); the sensors of a second timesheet are named after it, e.g. `sensor.stundenzettel_erika_ueberstunden`.
+> 🙌 You do **not** have to add a resource by hand, the integration does that itself.
+
+<details><summary>Card options – <i>expand</i></summary>
+
+| Key | Default | What |
+|---|---|---|
+| `title` | `Stundenzettel` | Heading (only if different from „Stundenzettel“) |
+| `language` | automatic | `de` or `en` – otherwise like your Home Assistant |
+
+Everything else is set right in the card under ⚙️.
+</details>
+
+<details><summary>📱 Offline app – <i>expand</i></summary>
+
+1. In the card ⚙️ → **App & info → Offline app** → copy the address (needs an **https** address, e.g. Nabu Casa).
+2. Open it on your phone in the **browser** (not in the HA app), log in once with your Home Assistant user.
+3. Browser menu → **„Add to home screen“**. Done – its own icon.
+
+Without signal the app shows the last state. Clock-ins and entered days land in the **outbox** („⏳ 1 waiting“) and go out as soon as there's signal again – on **Android (Chrome)** even when the app is already closed: the phone sends them in the background, and next time you open it you'll see „✅ … sent in the background“ (iPhone: the next time you open it). **Log out** only deletes the copy on the phone, everything stays in Home Assistant.
+</details>
+
+<details><summary>🔒 Forgot your PIN? – <i>expand</i></summary>
+
+An admin goes to **Settings → Devices & services → Stundenzettel → Configure** and ticks **„Reset PIN“**. The PIN is stored only as a checksum in Home Assistant.
+</details>
+
+<details><summary>Without HACS (by hand)</summary>
+
+Copy the folder `custom_components/stundenzettel` to `/config/custom_components/stundenzettel` and restart Home Assistant. Then continue with step 3.
+</details>
+
+---
+
+## 👆 How to use it
+
+<details><summary>First start – <i>expand</i></summary>
+
+1. ⚙️ → **Calendar**: pick your calendar that has an event **„Arbeiten“** on every workday (the name is adjustable).
+2. ⚙️ → **Paid hours & balance**: how many hours per month are paid (default 175).
+3. ⚙️ → **Normal day**: your usual times per weekday (for the „📋 Normal day“ button and the target up to today).
+4. Optional: ⚙️ → **Clock in by phone** (person + zone) and ⚙️ → **Import** for your old sheet.
+
+Everything else is in the card under **📖 Guide** (with search).
+</details>
+
+<details><summary>🧮 How it calculates – <i>expand</i></summary>
+
+- Work day: (end − start) − break. Example: 6:30–16:15 = 9.75 h present → more than 6 → 0.50 break → **9.25 h**
+- Split day: both blocks together. The gap in between already counts as break – the break rule only subtracts what's missing. Example: 6–11 + 13–17 = **9.00 h**
+- Vacation, sick, child sick, holiday: count **8 h** each (adjustable). ½ vacation = **4 h** + worked time and ½ vacation day. Day off = 0. Flat rate doesn't count at all.
+- Month: **total − paid = plus/minus**. **Carried over + plus/minus + correction = new balance**. If a month has a **carried-over balance from the payslip**, the card uses that number instead of its own previous-month balance.
+- Running month: the target only counts for the workdays up to today → **„balance today“**.
+- Months without any entries don't count (otherwise gaps would give huge minus hours).
+- ✋ Whatever you change in the card, the calendar never touches again.
+</details>
+
+---
+
+## 🤖 For automations
+
+<details><summary>Sensors and actions – <i>expand</i></summary>
+
+| Entity | What |
+|---|---|
+| `sensor.stundenzettel_ueberstunden` | Overtime balance today (attribute: previous month) |
+| `sensor.stundenzettel_stunden_diesen_monat` | Hours in the running month (attribute: paid) |
+| `sensor.stundenzettel_resturlaub` | Vacation left this year (attribute: taken) |
+| `sensor.stundenzettel_kranktage_dieses_jahr` | Sick days this year |
+| `sensor.stundenzettel_kind_krank_dieses_jahr` | „Child sick“ days this year (for the child sickness benefit) |
+| `binary_sensor.stundenzettel_eingestempelt` | on while you are clocked in |
+
+Actions: `stundenzettel.kommen` (clock in), `stundenzettel.gehen` (clock out), `stundenzettel.tag_eintragen` (record a day: date, kind, from, to, break, note …), `stundenzettel.abgleichen` (sync), `stundenzettel.daten_abrufen` (returns balance and months as a response).
+
+👥 **Second timesheet?** Its sensors are named after it, e.g. `sensor.stundenzettel_erika_ueberstunden`. In every action you pick the one you mean in the **Timesheet** field (empty = the first).
+
+Example: reminder if you're still clocked in at 6 pm.
+
+```yaml
+alias: Stundenzettel – forgot to clock out?
+description: Reminds you at 6 pm if you are still clocked in.
+triggers:
+  - trigger: time
+    at: "18:00:00"
+conditions:
+  - condition: state
+    entity_id: input_boolean.schalter_wartung
+    state: "off"
+  - condition: state
+    entity_id: binary_sensor.stundenzettel_eingestempelt
+    state: "on"
+actions:
+  - action: notify.notify
+    continue_on_error: true
+    data:
+      message: "⏱️ You're still clocked in – forgot to call it a day?"
+```
+
+</details>
 
 **⏳ When will the next beta come?** To be honest: I build these integrations with the help of Claude (AI). How fast new betas come depends on how much Claude quota (tokens) is available. Once it is used up, I have to wait until it is refilled – no tokens, no betas. 😅 Thank you for your patience and understanding! 🙏
 
-## 💙 Donate
+---
 
-⭐ **Like the card? Give us a star:** on [GitHub](https://github.com/misterm2310/stundenzettel-card), tap “⭐ Star” at the top right (free GitHub account needed) – that shows me how many people like the card and helps others find it. The button is also under ⚙️ → Credits.
+## 💙 Like the timesheet?
 
-📊 **Download counter:** the “Downloads” badge at the top counts how often the ready-made ZIP file of the releases (betas and official versions together) was downloaded. Only GitHub counts this, nothing about you is sent. ⚙️ → Credits shows the same number as “📥 about N downloads (as of last release)”: it is packed into the ZIP at release time, the card never asks GitHub itself.
+⭐ **Like the card? Give us a star:** on [GitHub](https://github.com/misterm2310/stundenzettel-card), tap „⭐ Star“ at the top right (free GitHub account needed) – that shows me how many people like the card and helps others find it. The button is also under ⚙️ → Credits.
 
-Free forever. If you like it: [paypal.me/MarcoStrickmann](https://paypal.me/MarcoStrickmann) ☕
+📊 **Download counter:** the „Downloads“ badge at the top counts how often the ready-made ZIP file of the releases (betas and official versions together) was downloaded. Only GitHub counts this, nothing about you is sent. ⚙️ → Credits shows the same number as „📥 about N downloads (as of last release)“: it is packed into the ZIP at release time, the card never asks GitHub itself.
 
-Ideas → [Discussions](https://github.com/misterm2310/stundenzettel-card/discussions) · Bugs → [Issues](https://github.com/misterm2310/stundenzettel-card/issues) (please no real working times!)
+It is and stays **free**. If you like, you can send me a small voluntary donation via PayPal: [paypal.me/MarcoStrickmann](https://paypal.me/MarcoStrickmann). The link is also under ⚙️ → Credits. The end-of-shift coffee is on you. ☕
+
+[![PayPal](https://img.shields.io/badge/PayPal-Donate-0070BA?logo=paypal&logoColor=white)](https://paypal.me/MarcoStrickmann)
+
+---
+
+## 💡 Ideas, wishes and bugs
+
+- **Idea or wish?** Post it in the [Discussions](https://github.com/misterm2310/stundenzettel-card/discussions).
+- **Something doesn't work?** Open an [Issue](https://github.com/misterm2310/stundenzettel-card/issues) with your version (top right in the card). **Please don't send real working times!**
+
+---
+
+## 🧪 For developers
+
+<details><summary>Tests – <i>expand</i></summary>
+
+```bash
+pip install -r requirements_test.txt
+pytest
+```
+
+Plus a **UI test** in the browser (all tabs, editing a day, all settings, guide, PIN, offline, English, mascot, close day) with made-up data: `cd tests/ui && npm install && npx playwright install chromium && node ui.test.mjs`. The example data is built by `python tests/ui/make_demo.py`.
+
+A 🐶 **Dependabot** watchdog checks once a month whether the GitHub Actions used are outdated and suggests an update.
+
+</details>
 
 License: MIT · by [Mister-M](https://github.com/misterm2310) · Icons: [Material Design Icons](https://pictogrammers.com) (Apache 2.0)

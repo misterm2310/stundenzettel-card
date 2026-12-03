@@ -40,6 +40,7 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 - 📥 **Alten Zettel übernehmen**: einfach aus Google Tabellen/Excel/PDF kopieren und einfügen. Aus Tabellen kommen auch die **Monatswerte** mit (Summe, Ü.-Alt, Ü.-Gesamt, 8 Stunden und →) – jeder alte Monat sieht aus wie auf dem Zettel. Sonst **„Konto stellen“** auf den Stand vom Zettel.
 - 📤 **Drucken & Teilen** für Monat und Jahr: als **PDF** (WhatsApp, Mail, iPhone-Druck), drucken oder als Text – unten mit ✍️ **Unterschrift-Linien** für dich und den Chef, 📄 **CSV**, 💾 **Sicherung**, 📜 **Verlauf**, 📌 **Seitenleiste**.
 - 📱 **Offline-App** fürs Handy: stempeln und Tage eintragen auch **ohne Netz** (z. B. im Keller der Baustelle) – wird nachgeschickt, die Uhrzeit vom Knopfdruck bleibt. Kurzbefehle „Kommen“ und „Gehen“ am App-Symbol, Fingerabdruck-Sperre.
+- ✅ **Tag abschließen**: Feierabend und alles eingetragen? In Heute neben „Eintrag für heute“ auf **✅ Tag abschließen** tippen – Kommen/Gehen und die Notiz-Leiste verschwinden, nur der Eintrag bleibt stehen. Gilt nur für diesen einen Tag (morgen ist alles wieder da) und auf allen Geräten; **🔓 Wieder öffnen** holt alles zurück.
 - 📅 **Tage blättern** in Heute: ‹ › oben in der Stunden-Kachel oder wischen.
 - 📝 **Notiz-Leiste**: An Arbeitstagen stehen unter Heute direkt unter Kommen/Gehen deine 6 häufigsten Orte und 6 Tätigkeiten als Knöpfe (lernt aus deinen Notizen) – **1 Tipp, schon steht es in der Notiz**, auch beim Stempeln und ohne Netz, mit ↩️ Rückgängig. Jeder Ort kommt in eine neue Zeile. Steht nur „Baustelle“ aus dem Kalender drin, wird es durch den Ort ersetzt (Wort einstellbar unter ⚙️ → Notizen); die Uhrzeiten aus dem Kalender bleiben. Im Tag-Formular gibt's dieselben Knöpfe (nur bei Arbeit). 📍 **Ort vom Handy**: In ⚙️ → Stempeln per Handy den Sensor „… Geocoded location“ deiner HA-App wählen – dann steht der Ort, an dem du gerade bist (z. B. Lünen), vorne und ist schon vorgewählt.
 - 👥 **Mehrere Stundenzettel**: Für eine zweite Person mit eigener Firma die Integration einfach nochmal hinzufügen (eigener Name) – eigene Zettel, eigene PIN, eigene Sensoren. Im Karten-Editor wählst du, welchen Stundenzettel die Karte zeigt.
@@ -194,7 +195,9 @@ pip install -r requirements_test.txt
 pytest
 ```
 
-Dazu ein **Oberflächen-Test** im Browser (alle Reiter, Tag bearbeiten, alle Einstellungen, Anleitung, PIN, ohne Netz, Englisch, Maskottchen) mit ausgedachten Daten: `cd tests/ui && npm install && npx playwright install chromium && node ui.test.mjs`. Die Beispieldaten baut `python tests/ui/make_demo.py`.
+Dazu ein **Oberflächen-Test** im Browser (alle Reiter, Tag bearbeiten, alle Einstellungen, Anleitung, PIN, ohne Netz, Englisch, Maskottchen, Tag abschließen) mit ausgedachten Daten: `cd tests/ui && npm install && npx playwright install chromium && node ui.test.mjs`. Die Beispieldaten baut `python tests/ui/make_demo.py`.
+
+Ein 🐶 **Dependabot**-Wachhund schaut einmal im Monat, ob die benutzten GitHub-Actions veraltet sind, und schlägt ein Update vor.
 
 </details>
 
