@@ -426,6 +426,32 @@ const shot = async (page, name) => { if (SHOTS) await card(page).screenshot({ pa
   await page.close();
 }
 
+// 🕘 Letzter Ort: steht gleich hinter dem 📍 Handy-Ort (vorher Wettringen, jetzt Altenberge → Steinfurt)
+{
+  const { page, errors } = await open();
+  const set = (loc, cur, prev) => page.evaluate(([loc, cur, prev]) => { const c = document.getElementById("c1"); c._d.settings.place_sensor = "sensor.handy_geocoded_location"; c._d.place_cur = cur; c._d.place_prev = prev; c._hass = { ...c._hass, states: { ...c._hass.states, "sensor.handy_geocoded_location": { state: loc, attributes: { locality: loc } } } }; }, [loc, cur, prev]);
+  const two = async () => { const l = card(page).locator('[data-a="nplace"]'); return [0, 1].map(async (i) => `${(await l.nth(i).getAttribute("title")) ? "🕘" : /\bon\b/.test(await l.nth(i).getAttribute("class")) ? "📍" : "?"} ${await l.nth(i).getAttribute("data-v")}`); };
+  await set("Altenberge", "Altenberge", "Wettringen");
+  await click(page, '[data-a="tab"][data-v="monat"]');
+  await click(page, '.dayrow[data-a="open"]');
+  let t = await Promise.all(await two());
+  ok(t[0] === "📍 Altenberge" && t[1] === "🕘 Wettringen", `🕘 Letzter Ort steht neben dem aktuellen („${t.join(" | ")}“)`);
+  await shot(page, "3d-letzter-ort");
+  await click(page, '[data-a="close"]');
+  await set("Steinfurt", "Altenberge", "Wettringen"); // Handy schon in Steinfurt, HA hat noch nicht gespeichert
+  await click(page, '.dayrow[data-a="open"]');
+  t = await Promise.all(await two());
+  ok(t[0] === "📍 Steinfurt" && t[1] === "🕘 Altenberge" && await card(page).locator('[data-a="nplace"][data-v="Wettringen"][title]').count() === 0, `🕘 Weiter nach Steinfurt: Altenberge rückt nach („${t.join(" | ")}“)`);
+  const ta = card(page).locator('textarea[name="note"]');
+  await ta.fill(""); await card(page).locator('[data-a="nplace"]').nth(1).click(); await page.waitForTimeout(120);
+  ok((await ta.inputValue()).startsWith("Altenberge - "), "🕘 Antippen schreibt „Altenberge - “ in die Notiz");
+  await click(page, '[data-a="close"]');
+  await set("Wettringen", "Wettringen", null); // noch kein letzter Ort
+  await click(page, '.dayrow[data-a="open"]');
+  ok(await card(page).locator('[data-a="nplace"][title]').count() === 0, "🕘 Noch kein letzter Ort → kein 🕘-Knopf");
+  ok(!errors.length, "🕘 Letzter Ort: keine Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
+  await page.close();
+}
 // 📍 Ort vom Handy: Sensor der HA-App (locality) → Ort steht vorne und ist vorgewählt
 {
   const { page, errors } = await open();

@@ -400,7 +400,8 @@ def new_id() -> str:
 
 def _empty() -> dict[str, Any]:
     return {"days": {}, "months": {}, "settings": dict(DEFAULT_SETTINGS), "stamp": None, "log": [], "seen": [],
-            "pin": None, "pin_off": None}  # 🔒 PIN nur als Prüfsumme · 📴 Offline-Schlüssel (PBKDF2) für die Karte ohne Netz
+            "pin": None, "pin_off": None,
+            "place_cur": None, "place_prev": None}  # 📍 Ort vom Handy: aktueller und vorheriger Ort (geräteübergreifend gemerkt) · 🔒 PIN nur als Prüfsumme · 📴 Offline-Schlüssel (PBKDF2) für die Karte ohne Netz
 
 
 def _cal_entity(hass: HomeAssistant, entity_id: str):
@@ -556,6 +557,7 @@ class StundenzettelManager:
             self._place_unsub = None
         sensor = self.settings.get("place_sensor")
         self._place_last = self.place_now()
+        self._remember_place(self._place_last)
         if not sensor:
             return
         self._place_unsub = async_track_state_change_event(self.hass, [sensor], self._place_changed)
@@ -573,7 +575,20 @@ class StundenzettelManager:
         now = self.place_now()
         if now != getattr(self, "_place_last", None):  # nur melden, wenn sich der ORT ändert (nicht bei jeder Straße)
             self._place_last = now
-            self._notify()
+            if not self._remember_place(now):  # speichern meldet schon von selbst
+                self._notify()
+
+    def _remember_place(self, now: str | None) -> bool:
+        """🕘 Letzter Ort: Kommt ein NEUER Ort, rückt der bisherige auf „letzter Ort“ (Wettringen → Altenberge → Steinfurt).
+        Kein Ort (Sensor kurz „unbekannt“) oder derselbe Ort nochmal ändert nichts. True = gespeichert."""
+        cur = self.data.get("place_cur")
+        if not now or now == cur:
+            return False
+        if cur:
+            self.data["place_prev"] = cur
+        self.data["place_cur"] = now
+        self._save()
+        return True
 
     def _zone_state(self) -> str | None:
         """📍 Welchen Zustand hat die Person, wenn sie in der Zone ist? (zone.home → „home“, sonst der Zonen-Name)"""
@@ -667,6 +682,8 @@ class StundenzettelManager:
             "pin_off": self.data.get("pin_off") if self.data.get("pin") else None,  # 📴 nie die echte PIN, nur der Offline-Schlüssel
             "app_url": self._app_url(),
             "place_now": self.place_now(),  # 📍 Ort vom Handy – auch für die Offline-App (die sieht keine Sensoren)
+            "place_cur": self.data.get("place_cur") if self.settings.get("place_sensor") else None,  # 🕘 zuletzt gemerkter Ort
+            "place_prev": self.data.get("place_prev") if self.settings.get("place_sensor") else None,  # 🕘 der Ort davor
             "holidays": self.holidays,  # 🎌 Feiertage (auch die kommenden) – für Urlaubsplaner und Brückentage
             "conflicts": self.conflicts(),  # ⚠️ Kalender sagt etwas anderes als der Stundenzettel
         })

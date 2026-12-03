@@ -209,6 +209,35 @@ async def test_ort_vom_handy(hass: HomeAssistant):
     m.apply([{"type": "set", "key": "place_sensor", "value": ""}])
     assert m.snapshot()["place_now"] is None
 
+
+async def test_letzter_ort(hass: HomeAssistant):
+    """🕘 Letzter Ort: Wettringen → Altenberge → Steinfurt – der Ort davor rückt nach, „unbekannt“ und gleicher Ort ändern nichts."""
+    m = await _setup(hass)
+    sensor = "sensor.handy_geocoded_location"
+
+    async def go(loc):
+        hass.states.async_set(sensor, f"Markt 1, {loc}", {"locality": loc})
+        await hass.async_block_till_done()
+
+    hass.states.async_set(sensor, "Kirchstr. 1, Wettringen", {"locality": "Wettringen"})
+    m.apply([{"type": "set", "key": "place_sensor", "value": sensor}])
+    snap = m.snapshot()
+    assert snap["place_cur"] == "Wettringen" and snap["place_prev"] is None  # noch kein letzter Ort
+    await go("Altenberge")
+    snap = m.snapshot()
+    assert (snap["place_now"], snap["place_prev"]) == ("Altenberge", "Wettringen")
+    await go("Altenberge")  # gleicher Ort nochmal (neue Straße) → bleibt
+    assert m.snapshot()["place_prev"] == "Wettringen"
+    await go("null")  # Sensor kurz ohne Ort → letzter Ort bleibt
+    assert m.snapshot()["place_prev"] == "Wettringen" and m.data["place_cur"] == "Altenberge"
+    await go("Steinfurt")
+    snap = m.snapshot()
+    assert (snap["place_now"], snap["place_prev"]) == ("Steinfurt", "Altenberge")  # Wettringen fällt raus
+    await go("Altenberge")  # zurück → die beiden tauschen
+    assert m.snapshot()["place_prev"] == "Steinfurt"
+    m.apply([{"type": "set", "key": "place_sensor", "value": ""}])
+    assert m.snapshot()["place_prev"] is None  # Sensor aus → kein letzter Ort in der Karte
+
 async def test_import_und_konto_stellen(hass: HomeAssistant):
     m = await _setup(hass)
     prev = m.import_text("01.10.2026 7:00 - 17:00 9,5\n02.10.2026 Urlaub 8", apply=False, overwrite=False)
