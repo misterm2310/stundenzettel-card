@@ -426,6 +426,32 @@ const shot = async (page, name) => { if (SHOTS) await card(page).screenshot({ pa
   await page.close();
 }
 
+// 🕘 Letzter Ort: steht gleich hinter dem 📍 Handy-Ort (vorher Wettringen, jetzt Altenberge → Steinfurt)
+{
+  const { page, errors } = await open();
+  const set = (loc, cur, prev) => page.evaluate(([loc, cur, prev]) => { const c = document.getElementById("c1"); c._d.settings.place_sensor = "sensor.handy_geocoded_location"; c._d.place_cur = cur; c._d.place_prev = prev; c._hass = { ...c._hass, states: { ...c._hass.states, "sensor.handy_geocoded_location": { state: loc, attributes: { locality: loc } } } }; }, [loc, cur, prev]);
+  const two = async () => { const l = card(page).locator('[data-a="nplace"]'); return [0, 1].map(async (i) => `${(await l.nth(i).getAttribute("title")) ? "🕘" : /\bon\b/.test(await l.nth(i).getAttribute("class")) ? "📍" : "?"} ${await l.nth(i).getAttribute("data-v")}`); };
+  await set("Altenberge", "Altenberge", "Wettringen");
+  await click(page, '[data-a="tab"][data-v="monat"]');
+  await click(page, '.dayrow[data-a="open"]');
+  let t = await Promise.all(await two());
+  ok(t[0] === "📍 Altenberge" && t[1] === "🕘 Wettringen", `🕘 Letzter Ort steht neben dem aktuellen („${t.join(" | ")}“)`);
+  await shot(page, "3d-letzter-ort");
+  await click(page, '[data-a="close"]');
+  await set("Steinfurt", "Altenberge", "Wettringen"); // Handy schon in Steinfurt, HA hat noch nicht gespeichert
+  await click(page, '.dayrow[data-a="open"]');
+  t = await Promise.all(await two());
+  ok(t[0] === "📍 Steinfurt" && t[1] === "🕘 Altenberge" && await card(page).locator('[data-a="nplace"][data-v="Wettringen"][title]').count() === 0, `🕘 Weiter nach Steinfurt: Altenberge rückt nach („${t.join(" | ")}“)`);
+  const ta = card(page).locator('textarea[name="note"]');
+  await ta.fill(""); await card(page).locator('[data-a="nplace"]').nth(1).click(); await page.waitForTimeout(120);
+  ok((await ta.inputValue()).startsWith("Altenberge - "), "🕘 Antippen schreibt „Altenberge - “ in die Notiz");
+  await click(page, '[data-a="close"]');
+  await set("Wettringen", "Wettringen", null); // noch kein letzter Ort
+  await click(page, '.dayrow[data-a="open"]');
+  ok(await card(page).locator('[data-a="nplace"][title]').count() === 0, "🕘 Noch kein letzter Ort → kein 🕘-Knopf");
+  ok(!errors.length, "🕘 Letzter Ort: keine Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
+  await page.close();
+}
 // 📍 Ort vom Handy: Sensor der HA-App (locality) → Ort steht vorne und ist vorgewählt
 {
   const { page, errors } = await open();
@@ -536,6 +562,39 @@ const shot = async (page, name) => { if (SHOTS) await card(page).screenshot({ pa
   ok(!asked.some((u) => /github/.test(u)), "Download-Zahl: kein Aufruf an GitHub");
   if (SHOTS) await card(page).locator("details.elg-sec:has(.elcredits)").screenshot({ path: `${SHOTS}/12-credits-downloads.png` });
   ok(!errors.length, "Download-Zahl: keine Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
+  await page.close();
+}
+{ // ✅ Tag abschließen: Kommen/Gehen + Notiz-Leiste weg, nur der Eintrag bleibt
+  const { page, errors } = await open();
+  const ops = () => page.evaluate(() => fake.msgs.filter((m) => m.type === "stundenzettel/apply").flatMap((m) => m.ops));
+  ok(await card(page).locator('[data-a="dayclose"]').count() === 0, "Tag abschließen: solange eingestempelt, gibt es den Knopf nicht");
+  await click(page, '[data-a="tday"][data-v="-1"]');
+  ok(await card(page).locator(".kg").count() === 1 && await card(page).locator(".notebar").count() === 1, "Tag abschließen: vorher Kommen/Gehen und Notiz-Leiste da");
+  await shot(page, "13-tag-offen");
+  await click(page, '[data-a="dayclose"][data-v="2026-11-03"]');
+  ok((await ops()).some((o) => o.type === "set" && o.key === "day_closed" && o.value === "2026-11-03"), "Tag abschließen: merkt sich den Tag in Home Assistant");
+  ok(await card(page).locator(".kg").count() === 0 && await card(page).locator(".notebar").count() === 0, "Tag abschließen: Kommen/Gehen und Notiz-Leiste sind weg");
+  ok(await card(page).locator('.dayrow[data-d="2026-11-03"]').count() >= 1, "Tag abschließen: der Eintrag bleibt sichtbar");
+  ok(await card(page).locator('[data-a="dayclose"][data-v=""]').count() === 1, "Tag abschließen: Knopf „Wieder öffnen“ ist da");
+  await shot(page, "14-tag-abgeschlossen");
+  await click(page, '[data-a="tday"][data-v="-1"]');
+  ok(await card(page).locator(".kg").count() === 1, "Tag abschließen: gilt nur für diesen einen Tag (Vortag hat Kommen/Gehen)");
+  await click(page, '[data-a="tday"][data-v="1"]');
+  await click(page, '[data-a="dayclose"][data-v=""]');
+  ok(await card(page).locator(".kg").count() === 1 && await card(page).locator(".notebar").count() === 1 && (await ops()).some((o) => o.type === "set" && o.key === "day_closed" && o.value === ""), "Wieder öffnen: alles ist zurück");
+  ok(!errors.length, "Tag abschließen: keine Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
+  await page.close();
+}
+{ // ✅ Tag abschließen auf Englisch
+  const page = await browser.newPage({ viewport: { width: 520, height: 1000 } });
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.clock.setFixedTime(new Date("2026-11-04T10:00:00"));
+  await page.goto(base + "#en-mascot");
+  await page.waitForFunction(() => window.ready && document.getElementById("c1").shadowRoot?.querySelector(".tabs")); await page.waitForTimeout(400);
+  await click(page, '[data-a="tday"][data-v="-1"]');
+  const b = await card(page).locator('[data-a="dayclose"]').innerText().catch(() => "");
+  ok(/Close day/.test(b), `Englisch: Knopf heißt „${b.trim()}“`);
+  ok(!errors.length, "Englisch Tag abschließen: keine Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
   await page.close();
 }
 await browser.close();

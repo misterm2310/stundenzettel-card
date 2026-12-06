@@ -209,6 +209,35 @@ async def test_ort_vom_handy(hass: HomeAssistant):
     m.apply([{"type": "set", "key": "place_sensor", "value": ""}])
     assert m.snapshot()["place_now"] is None
 
+
+async def test_letzter_ort(hass: HomeAssistant):
+    """🕘 Letzter Ort: Wettringen → Altenberge → Steinfurt – der Ort davor rückt nach, „unbekannt“ und gleicher Ort ändern nichts."""
+    m = await _setup(hass)
+    sensor = "sensor.handy_geocoded_location"
+
+    async def go(loc):
+        hass.states.async_set(sensor, f"Markt 1, {loc}", {"locality": loc})
+        await hass.async_block_till_done()
+
+    hass.states.async_set(sensor, "Kirchstr. 1, Wettringen", {"locality": "Wettringen"})
+    m.apply([{"type": "set", "key": "place_sensor", "value": sensor}])
+    snap = m.snapshot()
+    assert snap["place_cur"] == "Wettringen" and snap["place_prev"] is None  # noch kein letzter Ort
+    await go("Altenberge")
+    snap = m.snapshot()
+    assert (snap["place_now"], snap["place_prev"]) == ("Altenberge", "Wettringen")
+    await go("Altenberge")  # gleicher Ort nochmal (neue Straße) → bleibt
+    assert m.snapshot()["place_prev"] == "Wettringen"
+    await go("null")  # Sensor kurz ohne Ort → letzter Ort bleibt
+    assert m.snapshot()["place_prev"] == "Wettringen" and m.data["place_cur"] == "Altenberge"
+    await go("Steinfurt")
+    snap = m.snapshot()
+    assert (snap["place_now"], snap["place_prev"]) == ("Steinfurt", "Altenberge")  # Wettringen fällt raus
+    await go("Altenberge")  # zurück → die beiden tauschen
+    assert m.snapshot()["place_prev"] == "Steinfurt"
+    m.apply([{"type": "set", "key": "place_sensor", "value": ""}])
+    assert m.snapshot()["place_prev"] is None  # Sensor aus → kein letzter Ort in der Karte
+
 async def test_import_und_konto_stellen(hass: HomeAssistant):
     m = await _setup(hass)
     prev = m.import_text("01.10.2026 7:00 - 17:00 9,5\n02.10.2026 Urlaub 8", apply=False, overwrite=False)
@@ -682,3 +711,130 @@ async def test_abgleich_meldet_nur_einmal(hass: HomeAssistant, monkeypatch) -> N
     monkeypatch.setattr(m, "async_sync", sync_ohne)
     await m._tick()
     assert len(hits) == 2
+
+
+# ---------------------------------------------------------------- 🧪 1.0.4: mehr Tests für Speichern, Dienste und WebSocket
+
+
+async def test_tag_abschliessen(hass: HomeAssistant) -> None:
+    """✅ „Tag abschließen“: nur ein echtes Datum wird gemerkt, leer = wieder offen, Sicherung nimmt es mit."""
+    m = await _setup(hass)
+    assert m.snapshot()["settings"]["day_closed"] == ""
+    assert m.apply([{"type": "set", "key": "day_closed", "value": "2026-12-03"}])[0]["ok"]
+    assert m.snapshot()["settings"]["day_closed"] == "2026-12-03"
+    m.apply([{"type": "set", "key": "day_closed", "value": "quatsch<script>"}])
+    assert m.settings["day_closed"] == ""  # kein Datum → einfach wieder offen
+    m.apply([{"type": "set", "key": "day_closed", "value": "2026-12-04"}])
+    m.restore(m.backup())
+    assert m.settings["day_closed"] == "2026-12-04"
+    m.apply([{"type": "set", "key": "day_closed", "value": ""}])
+    assert m.settings["day_closed"] == ""
+
+
+async def test_doppelte_aenderung_zaehlt_nur_einmal(hass: HomeAssistant) -> None:
+    """📮 Postausgang schickt nach einem Funkloch doppelt – dieselbe op_id wird nur einmal ausgeführt."""
+    m = await _setup(hass)
+    op = {"op_id": "abc-1", "type": "day_set", "date": "2026-11-02", "kind": "work", "start": "06:30", "end": "16:15"}
+    assert m.apply([op])[0] == {"op_id": "abc-1", "ok": True}
+    m.apply([{"type": "day_delete", "date": "2026-11-02"}])
+    again = m.apply([op])[0]
+    assert again["dup"] is True and "2026-11-02" not in m.data["days"]
+
+
+async def test_falsche_aenderungen_werden_abgelehnt(hass: HomeAssistant) -> None:
+    """🚫 Kaputte Änderungen kommen mit Fehlertext zurück, der Rest im selben Paket klappt trotzdem."""
+    m = await _setup(hass)
+    res = m.apply([
+        {"type": "set", "key": "gibts_nicht", "value": 1},
+        {"type": "day_set", "date": "2026-13-45", "kind": "work", "start": "06:30", "end": "16:15"},
+        {"type": "day_set", "date": "2026-11-02", "kind": "work", "start": "06:30"},
+        {"type": "note_set", "date": "2026-11-09", "note": "kein Tag da"},
+        {"type": "month_set", "month": "11/2026", "adjust": 1},
+        {"type": "set", "key": "paid_hours", "value": 99999},
+        {"type": "day_set", "date": "2026-11-03", "kind": "urlaub"},
+    ])
+    assert [r["ok"] for r in res] == [False, False, False, False, False, False, True]
+    assert all(r.get("error") for r in res[:-1])
+    assert "2026-11-03" in m.data["days"] and m.settings["paid_hours"] == DEFAULT_SETTINGS["paid_hours"]
+
+
+async def test_tag_loeschen_und_notiz(hass: HomeAssistant) -> None:
+    """📝 Notiz ändern lässt Uhrzeiten in Ruhe, leer = Notiz weg, Löschen nimmt den Tag raus."""
+    m = await _setup(hass)
+    m.apply([{"type": "day_set", "date": "2026-11-02", "kind": "work", "start": "06:30", "end": "16:15", "note": "alt"}])
+    m.apply([{"type": "note_set", "date": "2026-11-02", "note": "Musterstadt - Terrasse"}])
+    e = m.data["days"]["2026-11-02"]
+    assert (e["start"], e["end"], e["note"]) == ("06:30", "16:15", "Musterstadt - Terrasse")
+    m.apply([{"type": "note_set", "date": "2026-11-02", "note": "   "}])
+    assert "note" not in m.data["days"]["2026-11-02"]
+    m.apply([{"type": "day_delete", "date": "2026-11-02"}])
+    assert "2026-11-02" not in m.data["days"]
+
+
+async def test_monat_werte_setzen_und_entfernen(hass: HomeAssistant) -> None:
+    """💶 Monat: Ü.-Alt, Korrektur und Notiz setzen – None/leer entfernt sie wieder."""
+    m = await _setup(hass)
+    m.apply([{"type": "month_set", "month": "2026-10", "alt": "12,5", "adjust": -2, "note": "Lohn kam spät"}])
+    meta = m.data["months"]["2026-10"]
+    assert meta["alt"] == 12.5 and meta["adjust"] == -2 and meta["note"] == "Lohn kam spät"
+    m.apply([{"type": "month_set", "month": "2026-10", "alt": None, "note": ""}])
+    meta = m.data["months"]["2026-10"]
+    assert "alt" not in meta and "note" not in meta and meta["adjust"] == -2
+
+
+async def test_dienste_kommen_gehen_tag_abrufen(hass: HomeAssistant) -> None:
+    """🛠️ Die Dienste kommen, gehen, tag_eintragen und daten_abrufen."""
+    m = await _setup(hass)
+    await hass.services.async_call(DOMAIN, "kommen", {}, blocking=True)
+    assert m.data["stamp"] is not None
+    await hass.services.async_call(DOMAIN, "gehen", {}, blocking=True)
+    assert m.data["stamp"] is None
+    await hass.services.async_call(DOMAIN, "tag_eintragen", {"datum": "2026-11-02", "von": "06:30", "bis": "16:15", "notiz": "Beispiel"}, blocking=True)
+    e = m.data["days"]["2026-11-02"]
+    assert (e["kind"], e["start"], e["end"], e["note"]) == ("work", "06:30", "16:15", "Beispiel")
+    await hass.services.async_call(DOMAIN, "tag_eintragen", {"datum": "2026-11-03", "art": "pauschal", "betrag": 40}, blocking=True)
+    assert m.data["days"]["2026-11-03"]["amount"] == 40
+    res = await hass.services.async_call(DOMAIN, "daten_abrufen", {}, blocking=True, return_response=True)
+    assert "zusammenfassung" in res and isinstance(res["monate"], list) and len(res["monate"]) <= 13
+    import voluptuous as vol
+    from homeassistant.exceptions import HomeAssistantError
+    with pytest.raises((vol.Invalid, HomeAssistantError)):  # unbekannte Art → klarer Fehler statt stillem Unsinn
+        await hass.services.async_call(DOMAIN, "tag_eintragen", {"datum": "2026-10-01", "art": "quatsch"}, blocking=True)
+    assert "2026-10-01" not in m.data["days"]
+
+
+async def test_websocket_sicherung_und_zuruecksetzen(hass: HomeAssistant, hass_ws_client) -> None:
+    """💾 WebSocket: Sicherung holen, alles zurücksetzen, Sicherung wieder einspielen."""
+    m = await _setup(hass)
+    m.apply([{"type": "day_set", "date": "2026-11-02", "kind": "urlaub"}, {"type": "set", "key": "paid_hours", "value": 160}])
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "stundenzettel/backup"})
+    backup = (await client.receive_json())["result"]
+    assert backup["kind"] == "stundenzettel-sicherung" and "2026-11-02" in backup["days"]
+    await client.send_json({"id": 2, "type": "stundenzettel/factory_reset"})
+    assert (await client.receive_json())["success"]
+    assert not m.data["days"] and m.settings["paid_hours"] == DEFAULT_SETTINGS["paid_hours"]
+    await client.send_json({"id": 3, "type": "stundenzettel/restore", "data": backup})
+    assert (await client.receive_json())["success"]
+    assert "2026-11-02" in m.data["days"] and m.settings["paid_hours"] == 160
+    await client.send_json({"id": 4, "type": "stundenzettel/restore", "data": {"quatsch": 1}})
+    msg = await client.receive_json()
+    assert not msg["success"] and msg["error"]["code"] == "restore_failed"
+
+
+async def test_websocket_apply_und_abo(hass: HomeAssistant, hass_ws_client) -> None:
+    """📡 WebSocket: Abo liefert den Stand, apply meldet pro Änderung ok/Fehler."""
+    m = await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "stundenzettel/subscribe"})
+    first = await client.receive_json()
+    assert first["success"]
+    await client.send_json({"id": 2, "type": "stundenzettel/apply", "ops": [
+        {"op_id": "x1", "type": "day_set", "date": "2026-11-02", "kind": "krank"},
+        {"op_id": "x2", "type": "set", "key": "gibts_nicht", "value": 1},
+    ]})
+    msg = await client.receive_json()
+    while msg.get("id") != 2 or msg.get("type") != "result":
+        msg = await client.receive_json()
+    res = msg["result"]["results"]
+    assert [r["ok"] for r in res] == [True, False] and m.data["days"]["2026-11-02"]["kind"] == "krank"

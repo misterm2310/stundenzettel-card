@@ -72,6 +72,7 @@ DEFAULT_SETTINGS: dict = {
     # 📝 Notiz-Leiste
     "note_ph_on": True,         # Platzhalter ersetzen: steht nur dieses Wort in der Notiz, ersetzt der erste Ort es
     "note_ph": "Baustelle",     # das Platzhalter-Wort (z. B. aus der Kalender-Beschreibung), mehrere mit Komma
+    "day_closed": "",           # ✅ „Tag abschließen“: an diesem Tag (z. B. 2026-12-03) sind Kommen/Gehen und Notiz ausgeblendet
     # 👁️ Ansicht
     "labels": False,
     "log_on": True,
