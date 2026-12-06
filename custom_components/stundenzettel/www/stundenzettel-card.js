@@ -3,7 +3,7 @@
  * Alle Daten liegen in deinem Home Assistant (Integration „Stundenzettel“) – die Karte zeigt nur an und schickt Änderungen.
  */
 
-const SZ_VERSION = "1.0.4";
+const SZ_VERSION = "1.0.5-beta.1";
 const REPO = "https://github.com/misterm2310/stundenzettel-card";
 const PAYPAL = "https://paypal.me/MarcoStrickmann";
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -28,6 +28,7 @@ const SZ_KGROUP = { urlaub_halb: "urlaub", kind_krank: "krank" };
 const szKGroup = (k) => SZ_KGROUP[k] || k;
 const SOURCE = { calendar: "📅 aus dem Kalender", stamp: "⏱️ gestempelt", card: "✍️ von Hand", import: "📥 Import", holiday: "🎌 Feiertags-Kalender" };
 const SZ_NEWS = [
+  ["1.0.5-beta.1", "🐶 <b>Wachhund-Update:</b> Die Prüf-Automatik auf GitHub nutzt jetzt die neue Version 7 von „setup-node“ (Vorschlag vom Dependabot-Wachhund). Merkst du nichts von – an der Karte ändert sich nichts, sie wird nur weiter sauber geprüft"],
   ["1.0.4", "🎉 <b>Version 1.0.4</b>: Alles aus 2 Betas ist jetzt fest drin – danke fürs Testen!"],
   ["1.0.4-beta.2", "🕘 <b>Letzter Ort in der Schnellauswahl:</b> Neben dem 📍 Ort, an dem du gerade bist, steht jetzt auch der Ort, an dem du davor warst (z. B. 📍 Altenberge und 🕘 Wettringen). Fährst du weiter nach Steinfurt, wird Steinfurt der 📍 und Altenberge rückt auf 🕘 – Wettringen fällt raus. Home Assistant merkt sich das, also auf allen Geräten gleich, auch in der Offline-App und nach einem Neustart"],
   ["1.0.4-beta.1", "✅ <b>Tag abschließen:</b> Feierabend und alles eingetragen? In „Heute“ beim „Eintrag für heute“ auf <b>✅ Tag abschließen</b> tippen – Kommen/Gehen und die Notiz-Leiste verschwinden, nur der Eintrag bleibt stehen. Gilt nur für diesen Tag (morgen ist alles wieder da), auf allen Geräten, und „🔓 Wieder öffnen“ holt alles zurück · 🇬🇧 <b>Englische Anleitung komplett:</b> Die README auf Englisch ist jetzt so ausführlich wie die deutsche · 🧪 <b>Mehr Tests</b> und ein 🐶 <b>Wachhund</b> (Dependabot), der einmal im Monat schaut, ob die Prüf-Automatik veraltet ist – merkst du nichts von, macht spätere Betas aber sicherer"],
