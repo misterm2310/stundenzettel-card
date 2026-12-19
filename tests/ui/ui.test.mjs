@@ -165,7 +165,14 @@ const shot = async (page, name) => { if (SHOTS) await card(page).screenshot({ pa
   await click(page, '[data-a="tab"][data-v="stat"]');
   const pills = await card(page).locator('.sttabs .tab[data-a="sttab"]').count();
   ok(pills === 7 && await card(page).locator(".sttabs .tab.active").count() === 1 && await card(page).locator('.sttabs .tab.active[data-v="konto"]').count() === 1 && await card(page).locator(".chart svg polyline").count() === 2 && await card(page).locator(".stx .yrbig").count() === 3, "Statistik: 7 Reiter-Pillen, Start auf Konto mit Kurve und 3 großen Zahlen");
-  ok(await card(page).locator(".stsec, select[data-a=\"statyear\"]").count() === 0, "Statistik: keine Klapp-Kästen und keine Auswahlliste mehr");
+  ok(await card(page).locator(".stsec, .yrchips").count() === 0, "Statistik: keine Klapp-Kästen und keine Jahres-Knöpfe");
+  const yopts = await card(page).locator('select[data-a="statyear"] option').evaluateAll((els) => els.map((e) => e.value));
+  ok(yopts[0] === "all" && yopts.includes("2026"), "Statistik: Jahr als Ausklappliste, „Alle Jahre“ ganz oben");
+  await card(page).locator('select[data-a="statyear"]').selectOption("all");
+  await page.waitForTimeout(150);
+  ok(await card(page).locator('select[data-a="statyear"]').inputValue() === "all" && /Alle Jahre/.test(await txt()), "Statistik: „Alle Jahre“ wählbar");
+  await card(page).locator('select[data-a="statyear"]').selectOption("2026");
+  await page.waitForTimeout(150);
   await click(page, '[data-a="sttab"][data-v="kacheln"]');
   ok(await card(page).locator(".chart svg").count() === 0 && await card(page).locator('.sttabs .tab.active[data-v="kacheln"]').count() === 1, "Statistik: Reiter wechselt den Inhalt");
   ok(await card(page).locator(".hmg .hm:not(.pad)").count() === 365 && await card(page).locator(".hmg .hm.l1, .hmg .hm.l2, .hmg .hm.l3, .hmg .hm.l4").count() > 20 && await card(page).locator(".hmm span").count() === 12, "Jahres-Kacheln: 365 Kästchen, 12 Monate, Arbeitstage eingefärbt");

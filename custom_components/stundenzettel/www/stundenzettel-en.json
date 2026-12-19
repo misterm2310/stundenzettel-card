@@ -1020,7 +1020,6 @@
  "{} von {} Std.": "{0} of {1} h",
  "{} von {} Std. 🎉": "{0} of {1} h 🎉",
  "Jeder Eintrag zählt: Warst du an einem Tag zweimal in Lünen, zählt das zweimal. Die Karte liest deine Notizen („Ort - Tätigkeit“).": "Every entry counts: if you were in Lünen twice on one day, it counts twice. The card reads your notes (“Place - activity”).",
- "Der Reiter <b>Statistik</b> zeigt dein Überstunden-Konto als Kurve, die Stunden pro Monat mit Soll-Linie, deine Wochentage (wie lange im Schnitt, wann meistens Feierabend), Urlaub und Krank pro Jahr und deine Rekorde. Darüber wählst du ein Jahr oder <b>Alle Jahre</b>.": "The <b>Statistics</b> tab shows your overtime balance as a curve, hours per month with target line, your weekdays (how long on average, when you usually finish), vacation and sick days per year and your records. Above that you choose a year or <b>All years</b>.",
  "🟣 Oben stehen Reiter wie in der Einkaufsliste: <b>Konto, Monate, Kacheln, Wochentage, Orte, Urlaub &amp; Krank, Rekorde</b> – ein Tipp zeigt genau diesen Teil.": "🟣 At the top there are tabs like in the shopping list: <b>Balance, Months, Tiles, Weekdays, Places, Vacation &amp; sick, Records</b> – one tap shows just that part.",
  "Monate": "Months",
  "Kacheln": "Tiles",
@@ -1076,5 +1075,7 @@
  "Verlauf-Einträge": "History entries",
  "Fehler-Meldungen": "Error messages",
  "Auf diesem Gerät": "On this device",
- "Im Postausgang": "In the outbox"
+ "Im Postausgang": "In the outbox",
+ "Der Reiter <b>Statistik</b> zeigt dein Überstunden-Konto als Kurve, die Stunden pro Monat mit Soll-Linie, deine Wochentage (wie lange im Schnitt, wann meistens Feierabend), Urlaub und Krank pro Jahr und deine Rekorde. Darüber wählst du in der Ausklappliste ein Jahr oder <b>Alle Jahre</b>.": "The <b>Statistics</b> tab shows your overtime balance as a curve, hours per month with target line, your weekdays (how long on average, when you usually finish), vacation and sick days per year and your records. Above that you choose in the drop-down a year or <b>All years</b>.",
+ "📅 <b>Jahr in der Statistik wieder als Ausklappliste:</b> „Alle Jahre“ steht ganz oben, darunter jedes Jahr – statt vieler Knöpfe nebeneinander (bei 15 Jahren war das zu viel)": "📅 <b>Year in statistics back as a drop-down:</b> “All years” at the top, below it each year – instead of many buttons side by side (with 15 years that was too much)"
 }
