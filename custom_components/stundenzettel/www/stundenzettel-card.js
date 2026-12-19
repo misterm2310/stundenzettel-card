@@ -3,7 +3,7 @@
  * Alle Daten liegen in deinem Home Assistant (Integration „Stundenzettel“) – die Karte zeigt nur an und schickt Änderungen.
  */
 
-const SZ_VERSION = "1.0.5-beta.3";
+const SZ_VERSION = "1.0.5-beta.4";
 const REPO = "https://github.com/misterm2310/stundenzettel-card";
 const PAYPAL = "https://paypal.me/MarcoStrickmann";
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -30,6 +30,7 @@ const SOURCE = { calendar: "📅 aus dem Kalender", stamp: "⏱️ gestempelt", 
 // 🟩 Jahres-Kacheln: Farben für freie Tage (Urlaub nicht grün, sonst sieht er aus wie Arbeit)
 const SZ_HMC = { urlaub: "#00acc1", urlaub_halb: "#00acc1", krank: "#e53935", kind_krank: "#e53935", feiertag: "#8e24aa", frei: "#9e9e9e", pauschal: "#fb8c00" };
 const SZ_NEWS = [
+  ["1.0.5-beta.4", "📍 <b>Orte & Tätigkeiten zählen jetzt jeden Eintrag:</b> Warst du an einem Tag zweimal in Lünen, steht da 2× statt 1× – genauso bei den Tätigkeiten"],
   ["1.0.5-beta.3", "⏰ <b>Stempel-Wächter:</b> Bist du länger als 12 Std. eingestempelt (z. B. Gehen vergessen), fragt die Karte unter Heute „Noch da?“ – mit der Uhrzeit aus deinem normalen Tag als Vorschlag. „Gehen eintragen“ speichert den Tag richtig (statt 23:59), „Bin noch da“ lässt dich in Ruhe. Grenze unter ⚙️ → Stempeln per Handy, dazu neuer Sensor „Stempel vergessen“ für Automationen · ⚖️ <b>Arbeitszeitgesetz-Hinweise:</b> Mehr als 10 Std. am Tag oder weniger als 11 Std. Ruhe bis zum nächsten Kommen? Dann steht am Tag ein kleiner ⚖️-Hinweis (abschaltbar unter ⚙️ → Bezahlte Stunden & Konto) · 📅 <b>Wochen-Balken</b> in Heute: „Diese Woche 31,50 von 42,25 Std.“ – Soll aus deinem normalen Tag · 📍 <b>Orte & Tätigkeiten</b> in der Statistik: wie oft du wo warst und was du gemacht hast – diesen Monat, dieses Jahr und insgesamt nebeneinander (aus deinen Notizen) · 🟩 <b>Jahres-Kacheln</b> in der Statistik: jeder Tag ein Kästchen, je dunkler, desto länger – antippen springt zum Tag · 🔽 <b>Statistik zum Zuklappen:</b> jeder Kasten geht per Tipp auf die Überschrift auf und zu (wie bei den Fixkosten)"],
   ["1.0.5-beta.2", "🔮 <b>Zwei neue Sensoren für Automationen:</b> „Nächster Arbeitsbeginn“ (wann geht es wieder los – heute später, morgen oder nach dem Wochenende) und „Feierabend geplant“ (wann ist heute Schluss). Geschaut wird zuerst in deine Einträge, dann in den Kalender (Termin „Arbeiten“, bis 14 Tage voraus), sonst in den normalen Tag unter ⚙️. Urlaub, Krank, Frei und Feiertage werden übersprungen. So klingelt z. B. der Wecker nur an Arbeitstagen oder die Heizung springt vor Feierabend an – Beispiel in der Anleitung (README)"],
   ["1.0.5-beta.1", "🐶 <b>Wachhund-Update:</b> Die Prüf-Automatik auf GitHub nutzt jetzt die neue Version 7 von „setup-node“ (Vorschlag vom Dependabot-Wachhund). Merkst du nichts von – an der Karte ändert sich nichts, sie wird nur weiter sauber geprüft"],
@@ -2080,7 +2081,7 @@ class StundenzettelCard extends HTMLElement {
       <div class="hmleg small"><span>weniger</span>${[1, 2, 3, 4].map((l) => `<span class="hm l${l}"></span>`).join("")}<span>mehr</span><span class="hm ab" style="--hc:${SZ_HMC.urlaub}"></span><span>Urlaub</span><span class="hm ab" style="--hc:${SZ_HMC.krank}"></span><span>Krank</span><span class="hm ab" style="--hc:${SZ_HMC.feiertag}"></span><span>Feiertag</span></div>
       <p class="small">${work} Arbeitstage${long ? ` · ${long}× 9,5 Std. und mehr` : ""}. Kästchen antippen = zum Tag springen.</p>`;
   }
-  // 📍 Orte & Tätigkeiten zählen: pro Tag zählt jeder Ort/jede Tätigkeit einmal. Zeilen „Ort - Tätigkeit, Tätigkeit“; steht ein bekannter Ort allein in einer Zeile, zählt er auch
+  // 📍 Orte & Tätigkeiten zählen: jede Zeile zählt (2× Lünen am Tag = 2×), jede Tätigkeit genauso. Zeilen „Ort - Tätigkeit, Tätigkeit“; steht ein bekannter Ort allein in einer Zeile, zählt er auch
   _placeStats() {
     const d = this._d, ym = d.today.slice(0, 7), yy = d.today.slice(0, 4), ph = String(this._ph() || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
     const list = Object.entries(d.days || {}).filter(([iso, e]) => iso <= d.today && e.note && ["work", "urlaub_halb"].includes(e.kind));
@@ -2088,7 +2089,7 @@ class StundenzettelCard extends HTMLElement {
     const known = new Set();
     for (const [, e] of list) for (const line of String(e.note).split("\n")) { const m = line.trim().match(/^(.+?)\s+[-–]\s*(.*)$/); if (m && m[1].trim().length <= 40) known.add(m[1].trim().toLowerCase()); }
     const pl = new Map(), ac = new Map();
-    const bump = (map, name, iso) => { const k = name.toLowerCase(); if (ph.includes(k)) return; const r = map.get(k) || { name, m: 0, y: 0, a: 0, seen: new Set() }; if (r.seen.has(iso)) return; r.seen.add(iso); r.a++; if (iso.startsWith(yy)) r.y++; if (iso.startsWith(ym)) r.m++; map.set(k, r); };
+    const bump = (map, name, iso) => { const k = name.toLowerCase(); if (ph.includes(k)) return; const r = map.get(k) || { name, m: 0, y: 0, a: 0 }; r.a++; if (iso.startsWith(yy)) r.y++; if (iso.startsWith(ym)) r.m++; map.set(k, r); };
     for (const [iso, e] of list) {
       for (const raw of String(e.note).split("\n")) {
         const line = raw.trim(), m = line.match(/^(.+?)\s+[-–]\s*(.*)$/);
@@ -2106,7 +2107,7 @@ class StundenzettelCard extends HTMLElement {
         ${shown.map((r) => `<div class="npr"><span class="npn" translate="no">${esc(r.name)}</span><span>${c(r.m)}</span><span>${c(r.y)}</span><span><b>${c(r.a)}</b></span></div>`).join("")}
         ${rows.length > MAXR ? `<button class="btn small" data-a="npall" data-v="${key}">${ic(all ? "chevron-up" : "chevron-down")}${all ? "Weniger zeigen" : `Alle ${rows.length} zeigen`}</button>` : ""}</div>`;
     };
-    return tab(pl, "pl", "map-marker-outline", "Orte") + tab(ac, "ac", "hammer-wrench", "Tätigkeiten") + `<p class="small">Gezählt werden Tage: Warst du an einem Tag zweimal in Lünen, zählt das einmal. Die Karte liest deine Notizen („Ort - Tätigkeit“).</p>`;
+    return tab(pl, "pl", "map-marker-outline", "Orte") + tab(ac, "ac", "hammer-wrench", "Tätigkeiten") + `<p class="small">Jeder Eintrag zählt: Warst du an einem Tag zweimal in Lünen, zählt das zweimal. Die Karte liest deine Notizen („Ort - Tätigkeit“).</p>`;
   }
 
   // ---------------------------------------------------------------- 🔒 PIN (Zahlenfeld wie bei der Einkaufsliste)

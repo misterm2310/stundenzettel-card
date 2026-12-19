@@ -1016,10 +1016,10 @@
  "{} Arbeitstage. Kästchen antippen = zum Tag springen.": "{0} working days. Tap a square = jump to that day.",
  "Weniger zeigen": "Show less",
  "Alle {} zeigen": "Show all {0}",
- "Gezählt werden Tage: Warst du an einem Tag zweimal in Lünen, zählt das einmal. Die Karte liest deine Notizen („Ort - Tätigkeit“).": "Days are counted: if you were in Lünen twice on one day, it counts once. The card reads your notes (“Place - activity”).",
  "Noch keine Orte gefunden. 📝 Schreib in die Notiz „Ort - Tätigkeit“ (z. B. „Lünen - Schalung“) oder nimm die Notiz-Leiste unter Heute – dann zählt die Karte hier mit.": "No places found yet. 📝 Write “Place - activity” in the note (e.g. “Lünen - formwork”) or use the note bar under Today – then the card counts them here.",
  "🟩 <b>Jahres-Kacheln</b>: jeder Tag ein Kästchen – je dunkler, desto länger gearbeitet. Antippen springt zum Tag. 📍 <b>Orte & Tätigkeiten</b>: wie oft du wo warst – diesen Monat, dieses Jahr und insgesamt (aus deinen Notizen „Ort - Tätigkeit“).": "🟩 <b>Year tiles</b>: one square per day – the darker, the longer you worked. Tap to jump to the day. 📍 <b>Places & activities</b>: how often you were where – this month, this year and all time (from your notes “Place - activity”).",
  "🔽 Jeder Kasten klappt per Tipp auf die Überschrift auf und zu – am Anfang sind alle zu.": "🔽 Every box opens and closes with a tap on its heading – all are closed at first.",
  "{} von {} Std.": "{0} of {1} h",
- "{} von {} Std. 🎉": "{0} of {1} h 🎉"
+ "{} von {} Std. 🎉": "{0} of {1} h 🎉",
+ "Jeder Eintrag zählt: Warst du an einem Tag zweimal in Lünen, zählt das zweimal. Die Karte liest deine Notizen („Ort - Tätigkeit“).": "Every entry counts: if you were in Lünen twice on one day, it counts twice. The card reads your notes (“Place - activity”)."
 }

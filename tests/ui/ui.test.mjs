@@ -157,6 +157,10 @@ const shot = async (page, name) => { if (SHOTS) await card(page).screenshot({ pa
   ok(/Orte/i.test(np) && /Musterstadt/.test(np) && /Nov/i.test(np) && /2026/.test(np) && /Alle/i.test(np) && /\d+×/.test(np), "Orte & Tätigkeiten: Monat, Jahr und Alle nebeneinander");
   ok(await card(page).locator(".nps").count() === 2 && /Terrasse/.test(await card(page).locator(".nps").nth(1).innerText()), "Orte & Tätigkeiten: Tätigkeiten stehen extra");
   await shot(page, "7b-statistik-orte-kacheln");
+  const dbl = await page.evaluate(() => { const c = document.getElementById("c1"), dd = c._d.days, keep = dd["2026-11-02"];
+    dd["2026-11-02"] = { kind: "work", start: "06:30", end: "16:15", hours: 9.25, note: "Testort - Bohren\nTestort - Bohren, Schrauben" };
+    const t = c._placeStats(); dd["2026-11-02"] = keep; return t; });
+  ok(/Testort<\/span><span>2×<\/span><span>2×<\/span><span><b>2×/.test(dbl) && /Bohren<\/span><span>2×/.test(dbl) && /Schrauben<\/span><span>1×/.test(dbl), "Orte & Tätigkeiten: zweimal am selben Tag zählt 2×");
   ok(/Überstunden-Konto/i.test(await txt()) && /Wochentage/i.test(await txt()) && /Rekorde/i.test(await txt()) && /Urlaub & Krank pro Jahr/i.test(await txt()) && await card(page).locator(".chart svg polyline").count() === 2, "Statistik: Kurve, Wochentage, Urlaub & Krank, Rekorde");
   await shot(page, "7-statistik");
   await card(page).locator('select[data-a="statyear"]').selectOption("2026");
