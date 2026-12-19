@@ -86,6 +86,7 @@ DEFAULT_SETTINGS: dict = {
 }
 
 READ_BACK_DAYS = 40   # 📥 so viele Tage schaut der Kalender-Abgleich zurück
+PLAN_AHEAD_DAYS = 14  # 🔮 so weit schaut der Sensor „Nächster Arbeitsbeginn“ voraus
 HOLIDAY_AHEAD_DAYS = 400  # 🎌 so weit schaut die Karte nach Feiertagen voraus (Urlaubsplaner & Brückentage)
 SYNC_MINUTES = 15     # 🔁 alle 15 Minuten abgleichen
 MAX_LOG = 300

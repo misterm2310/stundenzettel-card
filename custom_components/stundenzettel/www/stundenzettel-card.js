@@ -3,7 +3,7 @@
  * Alle Daten liegen in deinem Home Assistant (Integration „Stundenzettel“) – die Karte zeigt nur an und schickt Änderungen.
  */
 
-const SZ_VERSION = "1.0.5-beta.1";
+const SZ_VERSION = "1.0.5-beta.2";
 const REPO = "https://github.com/misterm2310/stundenzettel-card";
 const PAYPAL = "https://paypal.me/MarcoStrickmann";
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -28,6 +28,7 @@ const SZ_KGROUP = { urlaub_halb: "urlaub", kind_krank: "krank" };
 const szKGroup = (k) => SZ_KGROUP[k] || k;
 const SOURCE = { calendar: "📅 aus dem Kalender", stamp: "⏱️ gestempelt", card: "✍️ von Hand", import: "📥 Import", holiday: "🎌 Feiertags-Kalender" };
 const SZ_NEWS = [
+  ["1.0.5-beta.2", "🔮 <b>Zwei neue Sensoren für Automationen:</b> „Nächster Arbeitsbeginn“ (wann geht es wieder los – heute später, morgen oder nach dem Wochenende) und „Feierabend geplant“ (wann ist heute Schluss). Geschaut wird zuerst in deine Einträge, dann in den Kalender (Termin „Arbeiten“, bis 14 Tage voraus), sonst in den normalen Tag unter ⚙️. Urlaub, Krank, Frei und Feiertage werden übersprungen. So klingelt z. B. der Wecker nur an Arbeitstagen oder die Heizung springt vor Feierabend an – Beispiel in der Anleitung (README)"],
   ["1.0.5-beta.1", "🐶 <b>Wachhund-Update:</b> Die Prüf-Automatik auf GitHub nutzt jetzt die neue Version 7 von „setup-node“ (Vorschlag vom Dependabot-Wachhund). Merkst du nichts von – an der Karte ändert sich nichts, sie wird nur weiter sauber geprüft"],
   ["1.0.4", "🎉 <b>Version 1.0.4</b>: Alles aus 2 Betas ist jetzt fest drin – danke fürs Testen!"],
   ["1.0.4-beta.2", "🕘 <b>Letzter Ort in der Schnellauswahl:</b> Neben dem 📍 Ort, an dem du gerade bist, steht jetzt auch der Ort, an dem du davor warst (z. B. 📍 Altenberge und 🕘 Wettringen). Fährst du weiter nach Steinfurt, wird Steinfurt der 📍 und Altenberge rückt auf 🕘 – Wettringen fällt raus. Home Assistant merkt sich das, also auf allen Geräten gleich, auch in der Offline-App und nach einem Neustart"],

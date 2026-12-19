@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.components.calendar import CalendarEntityFeature
 from homeassistant.core import HomeAssistant
@@ -838,3 +838,54 @@ async def test_websocket_apply_und_abo(hass: HomeAssistant, hass_ws_client) -> N
         msg = await client.receive_json()
     res = msg["result"]["results"]
     assert [r["ok"] for r in res] == [True, False] and m.data["days"]["2026-11-02"]["kind"] == "krank"
+
+
+async def test_naechster_arbeitsbeginn_und_feierabend(hass: HomeAssistant, monkeypatch, freezer) -> None:
+    """🔮 Sensoren „Nächster Arbeitsbeginn“ + „Feierabend geplant“: Eintrag → Kalender → Wochenplan, Urlaub/Feiertag überspringen."""
+    cal = FakeCalAllDay()
+    monkeypatch.setattr(mgr, "_cal_entity", lambda hass, eid: cal)
+    tz = dt_util.get_default_time_zone()
+    m = await _setup(hass)  # Mi 04.11.2026, 12:00 – Wochenplan Mo–Do 06:30–16:15, Fr 06:30–12:00
+    nxt, fei = "sensor.stundenzettel_naechster_arbeitsbeginn", "sensor.stundenzettel_feierabend_geplant"
+    await hass.async_block_till_done()
+    # Heute (Mi) läuft schon → nächster Beginn morgen früh laut Wochenplan, Feierabend heute 16:15
+    st = hass.states.get(nxt)
+    assert dt_util.parse_datetime(st.state) == datetime(2026, 11, 5, 6, 30, tzinfo=tz)
+    assert st.attributes["quelle"] == "plan" and st.attributes["in_tagen"] == 1 and st.attributes["ende"] == "16:15"
+    st = hass.states.get(fei)
+    assert dt_util.parse_datetime(st.state) == datetime(2026, 11, 4, 16, 15, tzinfo=tz) and st.attributes["arbeitstag"]
+    # 🏖️ Do Urlaub, Fr Feiertag (Feiertags-Kalender) → Mo 09.11.; Termin „Arbeiten“ am Mo (weit weg) gewinnt gegen den Plan
+    m.apply([{"type": "day_set", "date": "2026-11-05", "kind": "urlaub"}])
+    a = datetime(2026, 11, 9, 7, 0, tzinfo=tz)
+    await cal.async_create_event(dtstart=a, dtend=a + timedelta(hours=8), summary="Arbeiten", description="Lünen")
+    m.apply([{"type": "set", "key": "calendar", "value": "calendar.test"}])
+    await m.async_sync()
+    m.holidays = {"2026-11-06": "Testfeiertag"}  # 🎌 wie aus dem Feiertags-Kalender
+    assert "2026-11-09" not in m.data["days"]  # 🔮 nur angeschaut, nicht in die Liste geschrieben
+    n = m.next_work()
+    assert n["date"] == "2026-11-09" and n["start"] == "07:00" and n["source"] == "kalender" and n["note"] == "Lünen"
+    # 🤒 Urlaub im Kalender am Mo → dann Di laut Plan
+    await cal.async_create_event(dtstart=date(2026, 11, 9), dtend=date(2026, 11, 10), summary="Urlaub")
+    await m.async_sync()
+    m.holidays = {"2026-11-06": "Testfeiertag"}
+    assert m.next_work()["date"] == "2026-11-10"
+    # ✍️ Heute ein Eintrag von Hand mit späterem Beginn → der zählt (heute, 0 Tage)
+    m.apply([{"type": "day_set", "date": "2026-11-04", "kind": "work", "start": "13:00", "end": "18:30"}])
+    assert m.next_work()["date"] == "2026-11-04" and m.end_today()["end"] == "18:30" and m.end_today()["source"] == "eintrag"
+    # ⏱️ Eingestempelt → heute fängt nichts mehr an
+    m.apply([{"type": "day_delete", "date": "2026-11-04"}])
+    m.apply([{"type": "stamp_in"}])
+    assert m.next_work()["date"] == "2026-11-10"
+    assert m.end_today()["stamped_in"] is True
+    # 🛋️ Frei heute → kein Feierabend
+    m.apply([{"type": "stamp_out"}])
+    m.apply([{"type": "day_set", "date": "2026-11-04", "kind": "frei"}])
+    assert m.end_today() is None
+    # ⏰ Uhr läuft weiter → Sensor rückt von alleine nach (jede Minute)
+    m.apply([{"type": "day_delete", "date": "2026-11-04"}])
+    m.apply([{"type": "day_set", "date": "2026-11-10", "kind": "frei"}])
+    freezer.move_to(datetime(2026, 11, 10, 9, 0, tzinfo=tz))
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=2))
+    await hass.async_block_till_done()
+    assert dt_util.parse_datetime(hass.states.get(nxt).state) == datetime(2026, 11, 11, 6, 30, tzinfo=tz)
+    assert hass.states.get(fei).state == "unknown" and hass.states.get(fei).attributes["arbeitstag"] is False

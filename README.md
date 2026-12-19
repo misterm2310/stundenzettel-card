@@ -43,6 +43,7 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 - ✅ **Tag abschließen**: Feierabend und alles eingetragen? In Heute neben „Eintrag für heute“ auf **✅ Tag abschließen** tippen – Kommen/Gehen und die Notiz-Leiste verschwinden, nur der Eintrag bleibt stehen. Gilt nur für diesen einen Tag (morgen ist alles wieder da) und auf allen Geräten; **🔓 Wieder öffnen** holt alles zurück.
 - 📅 **Tage blättern** in Heute: ‹ › oben in der Stunden-Kachel oder wischen.
 - 📝 **Notiz-Leiste**: An Arbeitstagen stehen unter Heute direkt unter Kommen/Gehen deine 6 häufigsten Orte und 6 Tätigkeiten als Knöpfe (lernt aus deinen Notizen) – **1 Tipp, schon steht es in der Notiz**, auch beim Stempeln und ohne Netz, mit ↩️ Rückgängig. Jeder Ort kommt in eine neue Zeile. Steht nur „Baustelle“ aus dem Kalender drin, wird es durch den Ort ersetzt (Wort einstellbar unter ⚙️ → Notizen); die Uhrzeiten aus dem Kalender bleiben. Im Tag-Formular gibt's dieselben Knöpfe (nur bei Arbeit). 📍 **Ort vom Handy**: In ⚙️ → Stempeln per Handy den Sensor „… Geocoded location“ deiner HA-App wählen – dann steht der Ort, an dem du gerade bist (z. B. Lünen), vorne und ist schon vorgewählt. 🕘 **Letzter Ort**: Gleich daneben steht der Ort, an dem du davor warst (z. B. 📍 Altenberge, 🕘 Wettringen). Fährst du weiter nach Steinfurt, wird Steinfurt 📍 und Altenberge rückt auf 🕘. Home Assistant merkt sich das – auf allen Geräten gleich, auch offline und nach einem Neustart.
+- 🔮 **Für Automationen**: Sensoren **„Nächster Arbeitsbeginn“** und **„Feierabend geplant“** – zuerst aus deinen Einträgen, dann aus dem Kalender („Arbeiten“, bis 14 Tage voraus), sonst aus dem normalen Tag unter ⚙️. Urlaub, Krank, Frei und Feiertage werden übersprungen. So klingelt der Wecker nur an Arbeitstagen.
 - 👥 **Mehrere Stundenzettel**: Für eine zweite Person mit eigener Firma die Integration einfach nochmal hinzufügen (eigener Name) – eigene Zettel, eigene PIN, eigene Sensoren. Im Karten-Editor wählst du, welchen Stundenzettel die Karte zeigt.
 - 🔒 **PIN-Sperre** für ⚙️, fürs Ändern im Monat und älterer Tage (Heute und gestern gehen frei) oder die ganze Karte – prüft auch ohne Netz, sperrt nach 10 Minuten wieder.
 - 🌍 **Deutsch und Englisch** (automatisch wie dein Home Assistant).
@@ -133,6 +134,8 @@ Alles Weitere steht in der Karte unter **📖 Anleitung** (mit Suche).
 | `sensor.stundenzettel_resturlaub` | Resturlaub dieses Jahr (Attribut: genommen) |
 | `sensor.stundenzettel_kranktage_dieses_jahr` | Kranktage dieses Jahr |
 | `sensor.stundenzettel_kind_krank_dieses_jahr` | Tage „Kind krank“ dieses Jahr (fürs Kinderkrankengeld) |
+| `sensor.stundenzettel_naechster_arbeitsbeginn` | 🔮 Datum + Uhrzeit, wann die Arbeit das nächste Mal anfängt (heute später, morgen, nach dem Wochenende). Attribute: `datum`, `beginn`, `ende`, `quelle` (eintrag / kalender / plan), `notiz`, `in_tagen` (0 = heute, 1 = morgen) |
+| `sensor.stundenzettel_feierabend_geplant` | 🏁 Datum + Uhrzeit, wann heute Schluss ist (eingestempelt ohne Eintrag: Ende laut normalem Tag). Kein Arbeitstag heute = „unbekannt“. Attribute: `arbeitstag`, `beginn`, `quelle`, `eingestempelt`, `vorbei` |
 | `binary_sensor.stundenzettel_eingestempelt` | an, solange du eingestempelt bist |
 
 Aktionen: `stundenzettel.kommen`, `stundenzettel.gehen`, `stundenzettel.tag_eintragen` (Datum, Art, von, bis, Pause, Notiz …), `stundenzettel.abgleichen`, `stundenzettel.daten_abrufen` (gibt Konto und Monate als Antwort zurück).
@@ -159,6 +162,29 @@ actions:
     continue_on_error: true
     data:
       message: "⏱️ Du bist noch eingestempelt – Feierabend vergessen?"
+```
+
+Beispiel: Heizung 30 Minuten vor Feierabend hochdrehen (nur an Arbeitstagen).
+
+```yaml
+alias: Stundenzettel – Vor Feierabend heizen
+description: Dreht die Heizung 30 Minuten vor dem geplanten Feierabend hoch – nur an Tagen, an denen du arbeitest.
+triggers:
+  - trigger: time
+    at:
+      entity_id: sensor.stundenzettel_feierabend_geplant
+      offset: "-00:30:00"
+conditions:
+  - condition: state
+    entity_id: input_boolean.schalter_wartung
+    state: "off"
+actions:
+  - action: climate.set_temperature
+    continue_on_error: true
+    target:
+      entity_id: climate.wohnzimmer
+    data:
+      temperature: 21
 ```
 
 </details>

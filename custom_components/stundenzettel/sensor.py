@@ -1,16 +1,19 @@
-"""📊 Sensoren: Überstunden-Konto, Stunden diesen Monat, Urlaub und Krank – für Dashboard und eigene Automationen."""
+"""📊 Sensoren: Überstunden-Konto, Stunden diesen Monat, Urlaub und Krank, nächster Arbeitsbeginn und Feierabend – für Dashboard und eigene Automationen."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any, Callable
 
-from homeassistant.components.sensor import SensorEntity, SensorEntityDescription, SensorStateClass
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, SIGNAL_UPDATE, VERSION
 
@@ -19,6 +22,33 @@ from .const import DOMAIN, SIGNAL_UPDATE, VERSION
 class SzSensorDescription(SensorEntityDescription):
     value: Callable[[dict[str, Any]], Any]
     attrs: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+    plan: bool = False  # 🔮 rechnet mit der Uhrzeit (Plan) statt mit der Summe → bekommt den Manager und schaut jede Minute nach
+
+
+def _next_value(m) -> Any:
+    n = m.next_work()
+    return n["at"] if n else None
+
+
+def _next_attrs(m) -> dict[str, Any]:
+    n = m.next_work()
+    if not n:
+        return {"datum": None, "beginn": None, "ende": None, "quelle": None, "notiz": None, "in_tagen": None}
+    return {"datum": n["date"], "beginn": n["start"], "ende": n["end"], "quelle": n["source"], "notiz": n.get("note"),
+            "in_tagen": (n["at"].date() - dt_util.now().date()).days}  # 0 = heute, 1 = morgen …
+
+
+def _end_value(m) -> Any:
+    e = m.end_today()
+    return e["at"] if e else None
+
+
+def _end_attrs(m) -> dict[str, Any]:
+    e = m.end_today()
+    if not e:
+        return {"arbeitstag": False, "beginn": None, "quelle": None, "eingestempelt": False, "vorbei": None}
+    return {"arbeitstag": True, "beginn": e["start"], "quelle": e["source"], "eingestempelt": e["stamped_in"],
+            "vorbei": e["at"] <= dt_util.now()}
 
 
 SENSORS = [
@@ -34,6 +64,11 @@ SENSORS = [
                         value=lambda s: s["sick_days"]),
     SzSensorDescription(key="child_sick", name="Kind krank dieses Jahr", icon="mdi:account-child-outline", native_unit_of_measurement="Tage",
                         value=lambda s: s.get("child_sick_days", 0)),  # 🧒 getrennt gezählt – wichtig fürs Kinderkrankengeld
+    # 🔮 Für Automationen: Wecker stellen, vor Feierabend heizen … (Eintrag → Kalender „Arbeiten“ → Wochenplan; Urlaub/Krank/Frei/Feiertag zählen nicht)
+    SzSensorDescription(key="next_work", name="Nächster Arbeitsbeginn", icon="mdi:briefcase-clock-outline",
+                        device_class=SensorDeviceClass.TIMESTAMP, plan=True, value=_next_value, attrs=_next_attrs),
+    SzSensorDescription(key="end_today", name="Feierabend geplant", icon="mdi:home-clock-outline",
+                        device_class=SensorDeviceClass.TIMESTAMP, plan=True, value=_end_value, attrs=_end_attrs),
 ]
 
 
@@ -79,9 +114,15 @@ class SzSensor(SensorEntity):
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(async_dispatcher_connect(self.hass, f"{SIGNAL_UPDATE}_{self._entry.entry_id}", self._update))
+        if self.entity_description.plan:  # 🔮 Beginn vorbei → nächster Tag rückt nach (ohne dass sich im Stundenzettel etwas ändert)
+            self.async_on_remove(async_track_time_interval(self.hass, self._minute, timedelta(minutes=1)))
 
     @callback
     def _update(self) -> None:
+        self.async_write_ha_state()
+
+    @callback
+    def _minute(self, _now: Any) -> None:
         self.async_write_ha_state()
 
     @property
@@ -89,9 +130,13 @@ class SzSensor(SensorEntity):
         return manager_of(self.hass, self._entry).summary()
 
     @property
+    def _src(self) -> Any:
+        return manager_of(self.hass, self._entry) if self.entity_description.plan else self._sum
+
+    @property
     def native_value(self) -> Any:
-        return self.entity_description.value(self._sum)
+        return self.entity_description.value(self._src)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        return self.entity_description.attrs(self._sum) if self.entity_description.attrs else None
+        return self.entity_description.attrs(self._src) if self.entity_description.attrs else None
