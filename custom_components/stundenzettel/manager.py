@@ -719,6 +719,18 @@ class StundenzettelManager:
             return None
         return {**p, "at": self._at(today, p["end"]), "stamped_in": bool(stamp)}
 
+    def stamp_overdue(self) -> dict[str, Any] | None:
+        """⏰ Stempel-Wächter: schon verdächtig lange eingestempelt (z. B. Gehen vergessen)? Grenze = ⚙️ stamp_warn Std., 0 = aus."""
+        stamp = self.data.get("stamp")
+        warn = float(num(self.settings.get("stamp_warn"), 0) or 0)
+        if not stamp or warn <= 0 or not _DATE_RE.match(str(stamp.get("date", ""))) or minutes(stamp.get("in")) is None:
+            return None
+        since = self._at(date.fromisoformat(stamp["date"]), stamp["in"])
+        hours = (dt_util.now() - since).total_seconds() / 3600
+        if hours < warn:
+            return None
+        return {"since": since, "date": stamp["date"], "in": stamp["in"], "hours": r2(hours)}
+
     def snapshot(self) -> dict[str, Any]:
         if self._snap_cache and self._snap_cache[0] == self._rev and self._snap_cache[1].get("_day") == self.today().isoformat():
             snap = dict(self._snap_cache[1])

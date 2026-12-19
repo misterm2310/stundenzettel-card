@@ -34,7 +34,11 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 - 💶 **Bezahlte Stunden** pro Monat, **früher anders** (z. B. bis Dezember 2019: 160) und **Korrekturen** (ausgezahlt, geschenkt).
 - 🎌 **Feiertage automatisch** aus einem Feiertags-Kalender (z. B. Integration „Feiertage“ für dein Bundesland).
 - 🥪 **„8 Stunden und →“**: zählt die langen Tage (ohne Pause gerechnet).
-- 📊 **Statistik**: Überstunden-Kurve, Stunden pro Monat mit Soll-Linie, Wochentage, Urlaub & Krank pro Jahr, Rekorde – für ein Jahr oder alle Jahre.
+- 📊 **Statistik**: Überstunden-Kurve, Stunden pro Monat mit Soll-Linie, 🟩 Jahres-Kacheln (jeder Tag ein Kästchen, je dunkler, desto länger – antippen springt zum Tag), Wochentage, 📍 Orte & Tätigkeiten, Urlaub & Krank pro Jahr, Rekorde – für ein Jahr oder alle Jahre. 🔽 Jeder Kasten klappt per Tipp auf die Überschrift auf und zu (am Anfang sind alle zu).
+- 📍 **Orte & Tätigkeiten** (in der Statistik): Wie oft warst du wo, und was hast du gemacht? Diesen Monat, dieses Jahr und insgesamt nebeneinander, z. B. „Lünen · 3× · 14× · 52×“. Kommt aus deinen Notizen „Ort - Tätigkeit“ (wie die Notiz-Leiste), jeder Tag zählt einmal.
+- 📅 **Wochen-Balken** in Heute: „Diese Woche 31,50 von 42,25 Std.“ – das Soll kommt aus deinem normalen Tag (⚙️), Feiertage ohne Eintrag zählen nicht mit.
+- ⏰ **Stempel-Wächter**: Bist du länger als 12 Std. eingestempelt (z. B. Gehen vergessen), fragt die Karte unter Heute **„Noch da?“** – mit der Uhrzeit aus deinem normalen Tag als Vorschlag. **Gehen eintragen** speichert den Tag mit der richtigen Uhrzeit (statt 23:59 um Mitternacht), **Bin noch da** lässt dich in Ruhe. Grenze unter ⚙️ → Stempeln per Handy (0 = aus), dazu ein Sensor für eigene Automationen.
+- ⚖️ **Arbeitszeitgesetz-Hinweise**: Mehr als 10 Std. am Tag oder weniger als 11 Std. Ruhe bis zum nächsten Kommen? Dann steht am Tag ein kleiner ⚖️-Hinweis. Die Karte rechnet nichts um. Abschaltbar unter ⚙️ → Bezahlte Stunden & Konto.
 - 📄 **Zettel vom Chef vergleichen**: im Monat die „Zeitsaldenliste“ als PDF wählen – wo seine Stunden anders sind, stehen sie links neben deinen (grün = Chef hat mehr, rot = weniger), dazu sein Saldo. „Saldo Vormonat“ geht mit einem Tipp als Ü.-Alt rein. Geht nur mit diesem Zettel-Typ (PDF vom Computer, keine Fotos).
 - ⓘ **Hilfe zum Antippen**: In ⚙️ steht neben den Feldern ein kleines ⓘ statt langer Texte.
 - 📥 **Alten Zettel übernehmen**: einfach aus Google Tabellen/Excel/PDF kopieren und einfügen. Aus Tabellen kommen auch die **Monatswerte** mit (Summe, Ü.-Alt, Ü.-Gesamt, 8 Stunden und →) – jeder alte Monat sieht aus wie auf dem Zettel. Sonst **„Konto stellen“** auf den Stand vom Zettel.
@@ -137,6 +141,7 @@ Alles Weitere steht in der Karte unter **📖 Anleitung** (mit Suche).
 | `sensor.stundenzettel_naechster_arbeitsbeginn` | 🔮 Datum + Uhrzeit, wann die Arbeit das nächste Mal anfängt (heute später, morgen, nach dem Wochenende). Attribute: `datum`, `beginn`, `ende`, `quelle` (eintrag / kalender / plan), `notiz`, `in_tagen` (0 = heute, 1 = morgen) |
 | `sensor.stundenzettel_feierabend_geplant` | 🏁 Datum + Uhrzeit, wann heute Schluss ist (eingestempelt ohne Eintrag: Ende laut normalem Tag). Kein Arbeitstag heute = „unbekannt“. Attribute: `arbeitstag`, `beginn`, `quelle`, `eingestempelt`, `vorbei` |
 | `binary_sensor.stundenzettel_eingestempelt` | an, solange du eingestempelt bist |
+| `binary_sensor.stundenzettel_stempel_vergessen` | ⏰ an, wenn du länger eingestempelt bist als unter ⚙️ eingestellt (Standard 12 Std.) – Attribute: seit, datum, stunden, grenze |
 
 Aktionen: `stundenzettel.kommen`, `stundenzettel.gehen`, `stundenzettel.tag_eintragen` (Datum, Art, von, bis, Pause, Notiz …), `stundenzettel.abgleichen`, `stundenzettel.daten_abrufen` (gibt Konto und Monate als Antwort zurück).
 
@@ -162,6 +167,26 @@ actions:
     continue_on_error: true
     data:
       message: "⏱️ Du bist noch eingestempelt – Feierabend vergessen?"
+```
+
+Beispiel: Handy-Nachricht, wenn der Stempel-Wächter anschlägt (Gehen vergessen).
+
+```yaml
+alias: Stundenzettel – Stempel vergessen
+description: Schickt eine Nachricht, wenn du schon zu lange eingestempelt bist (Grenze unter ⚙️ → Stempeln per Handy).
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.stundenzettel_stempel_vergessen
+    to: "on"
+conditions:
+  - condition: state
+    entity_id: input_boolean.schalter_wartung
+    state: "off"
+actions:
+  - action: notify.notify
+    continue_on_error: true
+    data:
+      message: "⏰ Du bist seit {{ state_attr('binary_sensor.stundenzettel_stempel_vergessen', 'seit') }} Uhr eingestempelt – Gehen vergessen?"
 ```
 
 Beispiel: Heizung 30 Minuten vor Feierabend hochdrehen (nur an Arbeitstagen).

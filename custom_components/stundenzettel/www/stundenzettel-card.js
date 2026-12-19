@@ -3,7 +3,7 @@
  * Alle Daten liegen in deinem Home Assistant (Integration „Stundenzettel“) – die Karte zeigt nur an und schickt Änderungen.
  */
 
-const SZ_VERSION = "1.0.5-beta.2";
+const SZ_VERSION = "1.0.5-beta.3";
 const REPO = "https://github.com/misterm2310/stundenzettel-card";
 const PAYPAL = "https://paypal.me/MarcoStrickmann";
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -27,7 +27,10 @@ const SZ_FORM_KINDS = ["work", "urlaub", "krank", "feiertag", "frei", "pauschal"
 const SZ_KGROUP = { urlaub_halb: "urlaub", kind_krank: "krank" };
 const szKGroup = (k) => SZ_KGROUP[k] || k;
 const SOURCE = { calendar: "📅 aus dem Kalender", stamp: "⏱️ gestempelt", card: "✍️ von Hand", import: "📥 Import", holiday: "🎌 Feiertags-Kalender" };
+// 🟩 Jahres-Kacheln: Farben für freie Tage (Urlaub nicht grün, sonst sieht er aus wie Arbeit)
+const SZ_HMC = { urlaub: "#00acc1", urlaub_halb: "#00acc1", krank: "#e53935", kind_krank: "#e53935", feiertag: "#8e24aa", frei: "#9e9e9e", pauschal: "#fb8c00" };
 const SZ_NEWS = [
+  ["1.0.5-beta.3", "⏰ <b>Stempel-Wächter:</b> Bist du länger als 12 Std. eingestempelt (z. B. Gehen vergessen), fragt die Karte unter Heute „Noch da?“ – mit der Uhrzeit aus deinem normalen Tag als Vorschlag. „Gehen eintragen“ speichert den Tag richtig (statt 23:59), „Bin noch da“ lässt dich in Ruhe. Grenze unter ⚙️ → Stempeln per Handy, dazu neuer Sensor „Stempel vergessen“ für Automationen · ⚖️ <b>Arbeitszeitgesetz-Hinweise:</b> Mehr als 10 Std. am Tag oder weniger als 11 Std. Ruhe bis zum nächsten Kommen? Dann steht am Tag ein kleiner ⚖️-Hinweis (abschaltbar unter ⚙️ → Bezahlte Stunden & Konto) · 📅 <b>Wochen-Balken</b> in Heute: „Diese Woche 31,50 von 42,25 Std.“ – Soll aus deinem normalen Tag · 📍 <b>Orte & Tätigkeiten</b> in der Statistik: wie oft du wo warst und was du gemacht hast – diesen Monat, dieses Jahr und insgesamt nebeneinander (aus deinen Notizen) · 🟩 <b>Jahres-Kacheln</b> in der Statistik: jeder Tag ein Kästchen, je dunkler, desto länger – antippen springt zum Tag · 🔽 <b>Statistik zum Zuklappen:</b> jeder Kasten geht per Tipp auf die Überschrift auf und zu (wie bei den Fixkosten)"],
   ["1.0.5-beta.2", "🔮 <b>Zwei neue Sensoren für Automationen:</b> „Nächster Arbeitsbeginn“ (wann geht es wieder los – heute später, morgen oder nach dem Wochenende) und „Feierabend geplant“ (wann ist heute Schluss). Geschaut wird zuerst in deine Einträge, dann in den Kalender (Termin „Arbeiten“, bis 14 Tage voraus), sonst in den normalen Tag unter ⚙️. Urlaub, Krank, Frei und Feiertage werden übersprungen. So klingelt z. B. der Wecker nur an Arbeitstagen oder die Heizung springt vor Feierabend an – Beispiel in der Anleitung (README)"],
   ["1.0.5-beta.1", "🐶 <b>Wachhund-Update:</b> Die Prüf-Automatik auf GitHub nutzt jetzt die neue Version 7 von „setup-node“ (Vorschlag vom Dependabot-Wachhund). Merkst du nichts von – an der Karte ändert sich nichts, sie wird nur weiter sauber geprüft"],
   ["1.0.4", "🎉 <b>Version 1.0.4</b>: Alles aus 2 Betas ist jetzt fest drin – danke fürs Testen!"],
@@ -203,7 +206,7 @@ const pinLock = (k = "") => (PIN_LOCKS[k] ||= { until: 0 });
 const pinOpen = (k = "") => pinLock(k).until > Date.now();
 // 🔒 Diese Knöpfe ändern etwas – mit „Ändern nur mit PIN“ fragen sie erst nach der PIN
 const szAddDays = (iso, n) => { const t = new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-const SZ_EDIT_ACTS = new Set(["in", "out", "cancelstamp", "open", "quick", "vplan", "cfgo", "cfok", "monthform", "payslip", "unsheet", "kg", "kgnow", "bosspick", "bossue", "bossmine", "bossalt", "bossdel", "undo", "nbplace", "nbact"]);
+const SZ_EDIT_ACTS = new Set(["in", "out", "cancelstamp", "open", "quick", "vplan", "cfgo", "cfok", "monthform", "payslip", "unsheet", "kg", "kgnow", "bosspick", "bossue", "bossmine", "bossalt", "bossdel", "undo", "nbplace", "nbact", "warnout"]);
 const pinTouch = (k = "") => { if (pinOpen(k)) pinLock(k).until = Date.now() + 10 * 60 * 1000; };
 // 📴 PIN ohne Netz prüfen: HA schickt einen Offline-Schlüssel (PBKDF2-SHA256), die Karte rechnet genauso nach.
 // Ohne https (z. B. http://192.168…) gibt es kein crypto.subtle – dann rechnet ein kleines SHA-256 hier im Code.
@@ -931,6 +934,48 @@ img.phhero { position:absolute; right:14px; top:50%; transform:translateY(-50%);
 @media (max-width:420px) { .kg { gap:6px; } .kgf { padding:5px 4px 5px 8px; } .kgf input[type=time] { font-size:1.1em; } .kgf .iconbtn { padding:6px; } .kgf .iconbtn .lbl { display:none; } }
 .zr.sub { font-size:.8em; color:var(--secondary-text-color); padding-top:0; }
 .wizbox.payslip { border-color:#43a047; }
+.wizbox.szwarn { border-color:#fb8c00; border-style:solid; background:color-mix(in srgb, #fb8c00 8%, transparent); }
+.szwarn .btnrow { flex-wrap:wrap; align-items:center; }
+.szwtime { white-space:nowrap; display:inline-flex; align-items:center; gap:6px; margin:0 4px 0 0; }
+.szwtime input { font:inherit; padding:4px 6px; border-radius:8px; border:1px solid var(--divider-color); background:var(--card-background-color); color:var(--primary-text-color); }
+.szweek { margin:10px 2px 2px; }
+.szweek .szwl { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.9em; }
+.szweek .szwl > span:first-child { display:inline-flex; align-items:center; gap:6px; }
+.szweek .szwv { font-weight:600; font-variant-numeric:tabular-nums; }
+.szweek .szwl ha-icon { --mdc-icon-size:18px; color:#1e88e5; }
+.szweek .szwt { display:block; height:8px; margin:5px 0 0; border-radius:4px; background:color-mix(in srgb, var(--primary-text-color) 10%, transparent); overflow:hidden; }
+.szweek .szwf { display:block; height:100%; border-radius:4px; background:#1e88e5; transition:width .4s; }
+.szweek .szwf.full { background:#43a047; }
+.stsec .ghead.click { cursor:pointer; user-select:none; border-radius:10px; }
+.stsec .ghead.click:hover { background:color-mix(in srgb, var(--pc) 6%, transparent); }
+.stsec .stchev ha-icon { --mdc-icon-size:20px; }
+.stsec.zu .ghead { padding-bottom:10px; border-bottom:1px solid color-mix(in srgb, var(--divider-color) 60%, transparent); }
+.hmwrap { overflow-x:auto; padding:4px 2px; }
+.hmm, .hmg { display:grid; gap:2px; min-width:420px; }
+.hmm { font-size:.68em; color:var(--secondary-text-color); margin-bottom:2px; }
+.hmm span { white-space:nowrap; overflow:visible; }
+.hmg { grid-template-rows:repeat(7, auto); grid-auto-flow:column; }
+.hm { display:block; aspect-ratio:1; border-radius:2px; background:color-mix(in srgb, var(--primary-text-color) 7%, transparent); cursor:pointer; }
+.hm.pad { visibility:hidden; cursor:default; }
+.hm.fut { opacity:.4; cursor:default; }
+.hm.l1 { background:#a5d6a7; }
+.hm.l2 { background:#66bb6a; }
+.hm.l3 { background:#388e3c; }
+.hm.l4 { background:#1b5e20; }
+.hm.ab { background:color-mix(in srgb, var(--hc) 65%, transparent); }
+.hm.now { outline:2px solid var(--pc); outline-offset:-1px; }
+.hmleg { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:6px 2px 0; }
+.hmleg .hm { width:11px; height:11px; cursor:default; }
+.hmleg .hm.ab { margin-left:8px; }
+.nps { margin:4px 2px 10px; }
+.npr { display:grid; grid-template-columns:1fr 52px 52px 56px; gap:6px; align-items:center; padding:5px 6px; border-radius:8px; font-variant-numeric:tabular-nums; }
+.npr > span:not(:first-child) { text-align:right; }
+.npr:nth-child(even):not(.nph) { background:color-mix(in srgb, var(--primary-text-color) 4%, transparent); }
+.nph { font-size:.75em; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--secondary-text-color); }
+.nph > span:first-child { display:inline-flex; align-items:center; gap:4px; }
+.nph ha-icon { --mdc-icon-size:16px; }
+.npn { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nps .btn { margin-top:4px; }
 /* ⚠️ Kalender-Konflikt · ✂️ geteilter Tag · 🔍 Notizen-Suche · 🏖️ Urlaubsplaner */
 .wizbox.conflictbox { border-color:#fb8c00; background:rgba(251,140,0,.08); }
 .cfrow { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; margin-top:6px; }
@@ -1145,6 +1190,8 @@ class StundenzettelCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._view = "heute";
+    this._openSec = new Set(); // 🔽 offene Statistik-Kästen (Standard: alle zu)
+    this._npAll = new Set();   // 📍 Orte/Tätigkeiten: „Alle zeigen“ aufgeklappt
     const now = new Date();
     this._month = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
     this._year = now.getFullYear();
@@ -1417,6 +1464,7 @@ class StundenzettelCard extends HTMLElement {
         <p class="small">Du kannst auch sofort loslegen: unten auf <b>Kommen</b> drücken oder den heutigen Tag eintragen. 💪</p></div>`;
     }
     if (isToday) h += this._payslipHint(cur) + this._conflictHtml();
+    h += this._warnHtml(d); // ⏰ Stempel-Wächter: „Noch da?“ – auch wenn der Stempel von gestern ist
     h += this._todayHero(d, iso);
     // ✅ „Tag abschließen“: Kommen/Gehen und Notiz-Leiste verschwinden, nur der Eintrag bleibt
     const e = d.days[iso], running = d.stamp && d.stamp.date === iso;
@@ -1442,9 +1490,62 @@ class StundenzettelCard extends HTMLElement {
       <div class="tile ${jahr ? "click" : ""}" ${jahr}><b>${this._mv(`<span class="${bal < 0 ? "vneg" : "vpos"}">${hs(bal)}</span>`, "bal")}</b><span>${ic("scale-balance")}Überstunden-Konto</span></div>
       <div class="tile ${jahr ? "click" : ""}" ${jahr}><b>${dn(s.vacation_left ?? 0)}</b><span>${ic("beach")}Resturlaub ${y}</span></div>
       <div class="tile ${jahr ? "click" : ""}" ${jahr}><b>${s.sick_days ?? 0}</b><span>${ic("emoticon-sick-outline")}Kranktage ${y}</span></div></div>`;
-    if (isToday) h += this._vacCountdown(d);
+    if (isToday) h += this._weekBar(d) + this._vacCountdown(d);
     h += this._calLine();
     return h;
+  }
+  // ⏰ Stempel-Wächter: seit (⚙️ Standard 12) Stunden eingestempelt → „Noch da?“ mit Vorschlag fürs Gehen
+  _warnInfo(d) {
+    const s = d.stamp, lim = Number(this._st.stamp_warn ?? 12);
+    if (!s || !(lim > 0) || !s.date || szMin(s.in) == null) return null;
+    const [y, m, dd] = s.date.split("-").map(Number), a = szMin(s.in);
+    const since = new Date(y, m - 1, dd, Math.floor(a / 60), a % 60);
+    const hrs = (Date.now() - since.getTime()) / 3600000;
+    if (hrs < lim) return null;
+    const p = this._plan(s.date);
+    let end = p && szMin(p[1]) > a ? szMin(p[1]) : Math.min(a + 8 * 60, 1439); // 📋 Gehen laut normalem Tag, sonst Kommen + 8 Std.
+    if (s.date === d.today) { const n = new Date(); end = Math.min(end, n.getHours() * 60 + n.getMinutes()); }
+    return { hrs, end: szHhmm(Math.max(end, a)), stamp: s };
+  }
+  _warnHtml(d) {
+    const w = this._warnInfo(d);
+    if (!w || store.get("sz_warn_ok" + this._sfx, null) === w.stamp.ts) return "";
+    const when = w.stamp.date === d.today ? "heute" : `${WD[wdOf(w.stamp.date)]} ${dm(w.stamp.date)}`;
+    return `<div class="wizbox szwarn"><b>⏰ Noch da? Du bist seit ${esc(when)} ${esc(w.stamp.in)} eingestempelt (${h2(w.hrs)} Std.).</b>
+      <p class="small" style="margin:4px 0 8px">Gehen vergessen? Trag die richtige Uhrzeit ein – der Tag wird dann ganz normal gespeichert.</p>
+      <div class="btnrow"><label class="small szwtime">Gehen um <input type="time" step="300" data-w="end" value="${w.end}" aria-label="Gehen um"></label><button class="btn small main" data-a="warnout">${ic("logout-variant")}Gehen eintragen</button><button class="btn small" data-a="warnok" data-v="${w.stamp.ts}">${ic("arm-flex-outline")}Bin noch da</button></div></div>`;
+  }
+  // 📅 Wochen-Balken: „Diese Woche 31,50 von 42,25 Std.“ (Soll = normaler Tag aus ⚙️, Feiertage ohne Eintrag zählen nicht)
+  _weekBar(d) {
+    const st = this._st, days = d.days || {}, hol = this._holidays();
+    const mon = szAddDays(d.today, 1 - wdOf(d.today));
+    let ist = 0, soll = 0;
+    for (let i = 0; i < 7; i++) {
+      const iso = szAddDays(mon, i), e = days[iso], p = this._plan(iso);
+      if (p && (e || !hol[iso])) soll += Number(szDayHours({ kind: "work", start: p[0], end: p[1] }, st).hours) || 0;
+      if (iso > d.today) continue;
+      if (iso === d.today && d.stamp && d.stamp.date === iso) { // ⏱️ läuft gerade: Uhr läuft mit
+        const n = new Date(); let a = szMin(d.stamp.in);
+        if (e?.kind === "work" && e.source === "stamp" && e.start) a = Math.min(a, szMin(e.start));
+        ist += Number(szDayHours({ kind: "work", start: szHhmm(a), end: szHhmm(Math.max(a, n.getHours() * 60 + n.getMinutes())) }, st).hours) || 0;
+      } else if (e && e.kind !== "pauschal") ist += Number(e.hours) || 0;
+    }
+    if (!(soll > 0)) return "";
+    const pct = Math.min(100, (ist / soll) * 100), done = ist + 0.004 >= soll;
+    return `<div class="szweek" title="${szT("Soll = dein normaler Tag aus ⚙️ (Mo–So)")}"><div class="szwl"><span>${ic("calendar-week")}<b>Diese Woche</b></span><span class="szwv">${h2(ist)} von ${h2(soll)} Std.${done ? " 🎉" : ""}</span></div><div class="szwt"><span class="szwf ${done ? "full" : ""}" style="width:${pct.toFixed(1)}%"></span></div></div>`;
+  }
+  // ⚖️ Arbeitszeitgesetz: mehr als 10 Std. gearbeitet oder weniger als 11 Std. Ruhe seit dem letzten Feierabend → kleiner Hinweis am Tag
+  _arbzg(iso) {
+    if (this._st.arbzg === false) return [];
+    const days = this._d.days || {}, e = days[iso], out = [];
+    if (!e || !["work", "urlaub_halb"].includes(e.kind) || !e.start) return out;
+    if (e.kind === "work" && Number(e.hours) > 10.004) out.push(`⚖️ über 10 Std. (${h2(e.hours)})`);
+    const p = days[szAddDays(iso, -1)], pe = p && ["work", "urlaub_halb"].includes(p.kind) ? szMin(p.end2 || p.end) : null;
+    if (pe != null && szMin(e.start) != null) {
+      const rest = (1440 - pe + szMin(e.start)) / 60;
+      if (rest < 11 - 0.004) out.push(`⚖️ nur ${h2(rest)} Std. Ruhe`);
+    }
+    return out;
   }
   // 🏝️ „noch 12 Arbeitstage bis Urlaub“ – zählt ab morgen nur echte Arbeitstage (ohne Wochenende/freie Tage aus dem Plan, Feiertage, Frei, Krank)
   _vacCountdown(d) {
@@ -1539,7 +1640,7 @@ class StundenzettelCard extends HTMLElement {
       if (!e) return `<div class="dayrow empty-day ${iso === d.today ? "today" : ""} ${iso > d.today ? "future" : ""}" data-a="open" data-d="${iso}"><span class="wd"><b>${WD[wd]}</b><small>${dm(iso)}</small></span><div class="n"><b>${iso > d.today ? "–" : "noch nichts eingetragen"}</b></div>${boss ? `<span class="hrs">${boss}</span>` : ""}<span class="iconbtn">${ic("plus")}</span></div>`;
       const [icon, name, color] = KIND[e.kind] || KIND.work;
       const cf = (d.conflicts || []).find((c) => c.date === iso && !(this._st.conflict_ok || []).includes(c.key));
-      const meta = [e.kind === "work" ? name : "", cf ? `⚠️ Kalender: ${cf.cal === "work" ? esc(this._st.event_title || "Arbeiten") : KIND[cf.cal]?.[1] || cf.cal}` : "", e.note ? `<button class="tag notebtn" data-a="shownote" data-d="${iso}" title="Notiz ansehen" aria-label="Notiz ansehen">${ic("note-text-outline")}</button>` : "", e.provisional ? "⏳ läuft noch" : "", e.waiting ? "📮 wartet aufs Senden" : "", SOURCE[e.source] || ""].filter(Boolean);
+      const meta = [e.kind === "work" ? name : "", cf ? `⚠️ Kalender: ${cf.cal === "work" ? esc(this._st.event_title || "Arbeiten") : KIND[cf.cal]?.[1] || cf.cal}` : "", e.note ? `<button class="tag notebtn" data-a="shownote" data-d="${iso}" title="Notiz ansehen" aria-label="Notiz ansehen">${ic("note-text-outline")}</button>` : "", ...this._arbzg(iso), e.provisional ? "⏳ läuft noch" : "", e.waiting ? "📮 wartet aufs Senden" : "", SOURCE[e.source] || ""].filter(Boolean);
       const hrs = e.kind === "pauschal" ? eur(e.amount) : e.kind === "frei" ? "0" : h2(e.hours);
       return `<div class="dayrow ${iso === d.today ? "today" : ""} ${cf ? "conflict" : ""}" data-a="open" data-d="${iso}" style="--cc:${color}"><span class="wd"><b>${WD[wd]}</b><small>${dm(iso)}</small></span><span class="kd" style="--kc:${color}">${ic(icon)}</span><div class="n"><b data-noicon>${this._dayText(e)}</b>${meta.length ? `<div class="meta">${meta.map((x) => x.startsWith("<button") ? x : `<span class="tag">${x}</span>`).join("")}</div>` : ""}${e.note && this._noteOpen === iso ? `<div class="notetext">${esc(e.note)}</div>` : ""}</div><span class="hrs">${boss}${hrs}</span></div>`;
     }).join("");
@@ -1882,7 +1983,11 @@ class StundenzettelCard extends HTMLElement {
     if (sel !== "all" && !years.includes(sel)) sel = "all";
     const rows = all.filter((m) => sel === "all" || m.month.startsWith(sel));
     const days = Object.entries(d.days || {}).filter(([iso]) => iso <= d.today && (sel === "all" || iso.startsWith(sel)));
-    const sec = (icon, color, title, body) => `<div class="ghead"><span class="gdot" style="--gc:${color}">${ic(icon)}</span><span>${title}</span></div>${body}`;
+    // 🔽 Jeder Kasten klappt per Tipp auf die Überschrift auf und zu (wie bei den Fixkosten) – Standard zu, nichts gemerkt
+    const sec = (icon, color, title, body) => {
+      const k = `stz:${icon}:${title}`, open = this._openSec.has(k);
+      return `<div class="stsec ${open ? "" : "zu"}"><div class="ghead click" data-a="stsec" data-v="${esc(k)}" role="button" aria-expanded="${open}"><span class="gdot" style="--gc:${color}">${ic(icon)}</span><span>${title}</span><span class="grow"></span><span class="stchev">${ic(open ? "chevron-up" : "chevron-down")}</span></div>${open ? (typeof body === "function" ? body() : body) : ""}</div>`;
+    };
     let h = `<div class="yearnav"><select data-a="statyear" class="statsel" aria-label="Zeitraum"><option value="all" ${sel === "all" ? "selected" : ""}>Alle Jahre (${years[0]}–${years[years.length - 1]})</option>${[...years].reverse().map((y) => `<option value="${y}" ${sel === y ? "selected" : ""}>${y}</option>`).join("")}</select></div>`;
     // ⚖️ Konto-Kurve
     const vals = rows.map((m) => Number(m.total) || 0);
@@ -1904,6 +2009,9 @@ class StundenzettelCard extends HTMLElement {
     const gmax = Math.max(1, ...groups.map((g) => Math.max(g.hours, g.soll)));
     h += sec("chart-bar", "#1e88e5", sel === "all" ? "Stunden pro Monat (Schnitt je Jahr)" : "Stunden pro Monat", `<div class="vbars">${groups.map((g) => `<div class="vb" title="${esc(g.k)}: ${h2(g.hours)} Std. · Soll ${h2(g.soll)}"><div class="vbt"><div class="vbf ${g.hours + 0.004 < g.soll ? "under" : ""}" style="height:${((g.hours / gmax) * 100).toFixed(1)}%"></div><div class="vbs" style="bottom:${((g.soll / gmax) * 100).toFixed(1)}%"></div></div><small>${esc(g.k)}</small></div>`).join("")}</div>
       <p class="small">Balken = gearbeitet (inkl. Urlaub, Krank, Feiertag) · Strich = Soll${sel === "all" ? " · pro Jahr der Schnitt eines Monats" : ""}.</p>`);
+    // 🟩 Jahres-Kacheln: jeder Tag ein Kästchen – je dunkler, desto länger gearbeitet
+    const hy = sel === "all" ? d.today.slice(0, 4) : sel;
+    h += sec("view-grid-outline", "#2e7d32", `Jahres-Kacheln ${hy}`, () => this._heatmap(hy));
     // 📅 Wochentage
     const wd = Array.from({ length: 8 }, () => ({ n: 0, h: 0, ends: {} }));
     for (const [iso, e] of days) {
@@ -1915,6 +2023,8 @@ class StundenzettelCard extends HTMLElement {
     const wmax = Math.max(1, ...wd.map((w) => (w.n ? w.h / w.n : 0)));
     const wrows = [1, 2, 3, 4, 5, 6, 7].filter((i) => wd[i].n).map((i) => { const w = wd[i], avg = w.h / w.n, end = Object.entries(w.ends).sort((a, b) => b[1] - a[1])[0]?.[0]; return `<div class="hbar"><span class="hl">${WD[i]}</span><span class="ht"><span class="hf" style="width:${((avg / wmax) * 100).toFixed(1)}%"></span></span><span class="hv">${h2(avg)} Std.<small>${end ? ` · meist bis ${esc(end)}` : ""} · ${w.n}×</small></span></div>`; }).join("");
     h += sec("calendar-week", "#fb8c00", "Wochentage", wrows ? `<div class="hbars">${wrows}</div><p class="small">Schnitt der gearbeiteten Stunden je Wochentag (ohne Pause) und die häufigste Feierabend-Zeit.</p>` : `<p class="small">Noch keine Arbeitstage.</p>`);
+    // 📍 Orte & Tätigkeiten: wie oft warst du wo – diesen Monat, dieses Jahr, insgesamt (aus den Notizen „Ort - Tätigkeit“)
+    h += sec("map-marker-multiple-outline", "#e53935", "Orte & Tätigkeiten", () => this._placeStats());
     // 🏖️ Urlaub & Krank pro Jahr
     const yu = years.map((y) => { const r = all.filter((m) => m.month.startsWith(y)); return { y, u: r.reduce((a, m) => a + (m.urlaub || 0), 0), k: r.reduce((a, m) => a + (m.krank || 0), 0) }; });
     const umax = Math.max(1, ...yu.map((x) => Math.max(x.u, x.k)));
@@ -1938,6 +2048,65 @@ class StundenzettelCard extends HTMLElement {
     ].filter(Boolean);
     h += sec("trophy-outline", "#8e24aa", "Rekorde", `<div class="recs">${rec.map(([i, t, v, sub]) => `<div class="rec"><span class="kd" style="--kc:#8e24aa">${ic(i)}</span><div class="n"><small>${t}</small><b>${v}</b><small>${sub}</small></div></div>`).join("")}</div>`);
     return h;
+  }
+
+  // 🟩 Jahres-Kacheln (wie bei GitHub): 7 Zeilen (Mo–So) × Wochen, Farbe = Stunden bzw. Art des Tages, antippen = zum Tag
+  _heatmap(y) {
+    const d = this._d, days = d.days || {}, first = `${y}-01-01`, last = `${y}-12-31`;
+    const start = szAddDays(first, 1 - wdOf(first));
+    let cells = "", n = 0, work = 0, long = 0;
+    const mcol = {};
+    for (let iso = start; iso <= last; iso = szAddDays(iso, 1), n++) {
+      if (iso < first) { cells += `<span class="hm pad"></span>`; continue; }
+      if (iso.slice(8) === "01") mcol[iso.slice(5, 7)] = Math.floor(n / 7) + 1;
+      const e = days[iso], fut = iso > d.today;
+      let cls = "hm", sty = "", tip = `${WD[wdOf(iso)]} ${dm(iso)}${y}`;
+      if (e && e.kind === "work") {
+        const hr = Number(e.hours) || 0;
+        cls += ` l${hr <= 0 ? 0 : hr < 6 ? 1 : hr < 8 ? 2 : hr < 9.5 ? 3 : 4}`;
+        tip += ` · ${h2(hr)} Std.`;
+        if (hr > 0) work++;
+        if (hr >= 9.5) long++;
+      } else if (e) {
+        const k = KIND[e.kind] || KIND.work;
+        cls += " ab"; sty = ` style="--hc:${SZ_HMC[e.kind] || k[2]}"`; tip += ` · ${szT(k[1])}`;
+      } else if (fut) cls += " fut";
+      if (iso === d.today) cls += " now";
+      cells += `<span class="${cls}"${sty} data-a="goday" data-d="${iso}" title="${esc(tip)}"></span>`;
+    }
+    const cols = Math.ceil(n / 7);
+    const months = Object.entries(mcol).map(([m, c]) => `<span style="grid-row:1;grid-column:${c}">${esc(MONTHS[Number(m) - 1].slice(0, 3))}</span>`).join("");
+    return `<div class="hmwrap"><div class="hmm" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${months}</div><div class="hmg" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cells}</div></div>
+      <div class="hmleg small"><span>weniger</span>${[1, 2, 3, 4].map((l) => `<span class="hm l${l}"></span>`).join("")}<span>mehr</span><span class="hm ab" style="--hc:${SZ_HMC.urlaub}"></span><span>Urlaub</span><span class="hm ab" style="--hc:${SZ_HMC.krank}"></span><span>Krank</span><span class="hm ab" style="--hc:${SZ_HMC.feiertag}"></span><span>Feiertag</span></div>
+      <p class="small">${work} Arbeitstage${long ? ` · ${long}× 9,5 Std. und mehr` : ""}. Kästchen antippen = zum Tag springen.</p>`;
+  }
+  // 📍 Orte & Tätigkeiten zählen: pro Tag zählt jeder Ort/jede Tätigkeit einmal. Zeilen „Ort - Tätigkeit, Tätigkeit“; steht ein bekannter Ort allein in einer Zeile, zählt er auch
+  _placeStats() {
+    const d = this._d, ym = d.today.slice(0, 7), yy = d.today.slice(0, 4), ph = String(this._ph() || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
+    const list = Object.entries(d.days || {}).filter(([iso, e]) => iso <= d.today && e.note && ["work", "urlaub_halb"].includes(e.kind));
+    const split = (t) => t.split(/\s*[,;+]\s*|\s+und\s+/).map((x) => x.trim()).filter((x) => x && x.length <= 40);
+    const known = new Set();
+    for (const [, e] of list) for (const line of String(e.note).split("\n")) { const m = line.trim().match(/^(.+?)\s+[-–]\s*(.*)$/); if (m && m[1].trim().length <= 40) known.add(m[1].trim().toLowerCase()); }
+    const pl = new Map(), ac = new Map();
+    const bump = (map, name, iso) => { const k = name.toLowerCase(); if (ph.includes(k)) return; const r = map.get(k) || { name, m: 0, y: 0, a: 0, seen: new Set() }; if (r.seen.has(iso)) return; r.seen.add(iso); r.a++; if (iso.startsWith(yy)) r.y++; if (iso.startsWith(ym)) r.m++; map.set(k, r); };
+    for (const [iso, e] of list) {
+      for (const raw of String(e.note).split("\n")) {
+        const line = raw.trim(), m = line.match(/^(.+?)\s+[-–]\s*(.*)$/);
+        if (m && m[1].trim().length <= 40) { bump(pl, m[1].trim(), iso); split(m[2]).forEach((t) => bump(ac, t, iso)); }
+        else if (line && known.has(line.toLowerCase())) bump(pl, line, iso);
+      }
+    }
+    if (!pl.size && !ac.size) return `<p class="small">Noch keine Orte gefunden. 📝 Schreib in die Notiz „Ort - Tätigkeit“ (z. B. „Lünen - Schalung“) oder nimm die Notiz-Leiste unter Heute – dann zählt die Karte hier mit.</p>`;
+    const mn = MONTHS[Number(ym.slice(5)) - 1].slice(0, 3), MAXR = 10;
+    const tab = (map, key, icon, label) => {
+      if (!map.size) return "";
+      const rows = [...map.values()].sort((a, b) => b.a - a.a || b.y - a.y || b.m - a.m || a.name.localeCompare(b.name, "de"));
+      const all = this._npAll.has(key), shown = all ? rows : rows.slice(0, MAXR), c = (v) => (v ? `${v}×` : "–");
+      return `<div class="nps"><div class="npr nph"><span>${ic(icon)}${label}</span><span>${esc(mn)}</span><span>${yy}</span><span>Alle</span></div>
+        ${shown.map((r) => `<div class="npr"><span class="npn" translate="no">${esc(r.name)}</span><span>${c(r.m)}</span><span>${c(r.y)}</span><span><b>${c(r.a)}</b></span></div>`).join("")}
+        ${rows.length > MAXR ? `<button class="btn small" data-a="npall" data-v="${key}">${ic(all ? "chevron-up" : "chevron-down")}${all ? "Weniger zeigen" : `Alle ${rows.length} zeigen`}</button>` : ""}</div>`;
+    };
+    return tab(pl, "pl", "map-marker-outline", "Orte") + tab(ac, "ac", "hammer-wrench", "Tätigkeiten") + `<p class="small">Gezählt werden Tage: Warst du an einem Tag zweimal in Lünen, zählt das einmal. Die Karte liest deine Notizen („Ort - Tätigkeit“).</p>`;
   }
 
   // ---------------------------------------------------------------- 🔒 PIN (Zahlenfeld wie bei der Einkaufsliste)
@@ -2042,6 +2211,7 @@ class StundenzettelCard extends HTMLElement {
         ${(st.paid_periods || []).map((p, i) => `<div class="item"><span class="kd" style="--kc:#9e9e9e">${ic("calendar-start")}</span><div class="n"><b>ab ${monthName(p.from)}</b><div class="meta"><span class="tag">${h2(p.hours)} Std. pro Monat</span><span class="tag">alte Schreibweise</span></div></div><button class="iconbtn" data-a="deloldperiod" data-v="${i}" title="Löschen">${ic("delete-outline")}</button></div>`).join("")}
         ${!(st.paid_until || []).length && !(st.paid_periods || []).length ? `<p class="small">Keine – es gilt immer das Soll oben.</p>` : ""}
         ${this._addPeriod ? `<form class="edit" data-form="period"><div class="f"><label>Bis einschließlich<input type="month" name="until" required></label><label>Stunden pro Monat<input name="hours" inputmode="decimal" required placeholder="160"></label></div><div class="btnrow end"><button type="button" class="btn" data-a="addperiod">Abbrechen</button><button class="btn main" type="submit">${ic("check")}Speichern</button></div></form>` : ""}
+        ${this._sw("arbzg", "scale-balance", "Arbeitszeitgesetz-Hinweise", "⚖️ bei mehr als 10 Std. am Tag oder weniger als 11 Std. Ruhe", st.arbzg !== false, "⚖️ Laut Arbeitszeitgesetz sind höchstens <b>10 Std.</b> am Tag erlaubt und zwischen Feierabend und nächstem Arbeitsbeginn <b>11 Std. Ruhe</b>. Die Karte zeigt dann am Tag einen kleinen Hinweis – sie ändert nichts und rechnet ganz normal weiter. Ausnahmen (z. B. Notfälle, Tarifvertrag) kennt sie nicht.")}
         ${this._sw("payslip_hint", "bell-ring-outline", "An die Lohnabrechnung erinnern", "am Monatsanfang unter Heute: „Ü.-Alt eintragen“", st.payslip_hint !== false, "💶 Die Zahl vom Chef trägst du unter <b>Monat → Lohnabrechnung / Korrektur</b> als <b>Ü.-Alt</b> ein.")}
         ${this._num("start_balance", "piggy-bank-outline", "Überstunden, bevor es losging", st.start_balance, "Std.", "💡 Tipp: Unter <b>📥 Import</b> → <b>„Konto stellen“</b> kannst du sagen „Ende Oktober stand das Konto bei 32“ – die Karte rechnet die Korrektur selbst aus.")}` },
       pause: { icon: "coffee-outline", color: "#6d4c41", title: "Pausen-Regeln", info: (st.pause_rules || []).map((r) => (st.pause_by === "ende" ? `nach ${szClock(r.from)} → ${h2(r.pause)}` : `ab ${h2(r.from).replace(",00", "")} Std. → ${h2(r.pause)}`)).join(" · ") || "keine Pause", html: () => `
@@ -2082,6 +2252,8 @@ class StundenzettelCard extends HTMLElement {
         ${this._ih("szone", "💡 Eine Zone legst du in Home Assistant an: <b>Einstellungen → Bereiche, Labels & Zonen → Zonen</b>. Die HA-App auf dem Handy braucht Standort-Zugriff.")}
         <div class="switch"><span>${ic("map-marker-outline")}Ort vom Handy${this._ib("splace")}</span>${this._entSel("place_sensor", "sensor", st.place_sensor, "– aus –", (e) => e.endsWith("_geocoded_location") || this._hass.states[e]?.attributes?.locality !== undefined)}</div>
         ${this._ih("splace", "📍 Für die Notiz: Der Ort, an dem du gerade bist (z. B. Lünen), steht im Schnellwähler ganz vorne und ist schon vorgewählt. Gleich daneben steht 🕘 der Ort, an dem du davor warst.", "Wähle den Sensor <b>„… Geocoded location“</b> deines Handys – den legt die HA-App an (in der App: Einstellungen → Companion App → Sensoren verwalten → „Geocodierter Standort“ an). Der Ort ist so frisch, wie die App ihn schickt.")}
+        <div class="ghead"><span class="gdot" style="--gc:#fb8c00">${ic("timer-alert-outline")}</span><span>Stempel-Wächter</span></div>
+        ${this._num("stamp_warn", "timer-alert-outline", "„Noch da?“ fragen nach", st.stamp_warn ?? 12, "Std.", ["⏰ Bist du länger eingestempelt, fragt die Karte unter <b>Heute</b>: „Noch da?“ – mit der Uhrzeit aus deinem normalen Tag als Vorschlag fürs Gehen. <b>0</b> = aus.", "🤖 Für Automationen gibt es <b>binary_sensor.stundenzettel_stempel_vergessen</b> (an = zu lange eingestempelt)."])}
         <div class="switch"><span>${ic("rounded-corner")}Zeiten runden</span><span class="seg">${[[0, "nicht"], [5, "5 Min."], [15, "15 Min."]].map(([v, t]) => `<button class="${Number(st.round) === v ? "on" : ""}" data-a="round" data-v="${v}">${t}</button>`).join("")}</span></div>` },
       notes: { icon: "note-text-outline", color: "#1e88e5", title: "Notizen", info: st.note_ph_on === false ? "Platzhalter bleibt stehen" : `„${st.note_ph ?? "Baustelle"}“ wird ersetzt`, html: () => `
         <p class="small">📝 Unter <b>Heute</b> steht an Arbeitstagen die <b>Notiz-Leiste</b>: ein Tipp auf einen Ort oder eine Tätigkeit – schon steht es in der Notiz. Die Knöpfe lernt die Karte aus deinen alten Notizen („Ort - Tätigkeit“).</p>
@@ -2202,7 +2374,7 @@ class StundenzettelCard extends HTMLElement {
       ["⚖", "So rechnet das Konto", "wie auf dem Papier-Zettel", `<p><b>Summe</b> aller Stunden im Monat − <b>Bezahlt</b> (z. B. 175) = <b>Plus/Minus</b>.<br><b>Ü.-Alt</b> (Stand vom Vormonat) + Plus/Minus + Korrektur = <b>Ü.-Gesamt</b>.</p><p>Im laufenden Monat zeigt <b>„Konto heute“</b> den fairen Stand: Das Soll wird nur für die Arbeitstage bis heute gerechnet. Monate ganz ohne Einträge zählen nicht mit.</p>`],
       ["☕", "Pausen", "automatisch nach Regel", `<p>⚙️ → <b>Pausen-Regeln</b>. Standard: mehr als 0 Std. da → 0,25 Pause, mehr als 6 Std. → 0,50 Pause. Also 6:30–12:00 = 5,25 Std. und 6:30–16:15 = 9,25 Std.</p><p>Oder <b>nach Uhrzeit beim Gehen</b>: z. B. gehen bis 12:00 → 0,25 Pause, gehen nach 12:00 → 0,50 Pause. Beim Umschalten stellt die Karte die Standard-Regeln passend um.</p>`],
       ["💶", "Lohnabrechnung", "Ü.-Alt vom Chef eintragen", `<p>Unter <b>Monat → Lohnabrechnung / Korrektur</b> trägst du bei <b>Ü.-Alt laut Lohnabrechnung</b> den Überstunden-Stand vom Chef ein. Ab dann rechnet die Karte mit seiner Zahl weiter. Im Zettel siehst du klein, was die Karte selbst gerechnet hätte und wie groß die Abweichung ist.</p><p>Am Monatsanfang erinnert dich die Karte unter Heute daran (abschaltbar unter ⚙️ → Bezahlte Stunden).</p>`],
-      ["📊", "Statistik", "Kurven, Wochentage, Rekorde", `<p>Der Reiter <b>Statistik</b> zeigt dein Überstunden-Konto als Kurve, die Stunden pro Monat mit Soll-Linie, deine Wochentage (wie lange im Schnitt, wann meistens Feierabend), Urlaub und Krank pro Jahr und deine Rekorde. Oben wählst du ein Jahr oder <b>Alle Jahre</b>.</p>`],
+      ["📊", "Statistik", "Kurven, Wochentage, Rekorde", `<p>Der Reiter <b>Statistik</b> zeigt dein Überstunden-Konto als Kurve, die Stunden pro Monat mit Soll-Linie, deine Wochentage (wie lange im Schnitt, wann meistens Feierabend), Urlaub und Krank pro Jahr und deine Rekorde. Oben wählst du ein Jahr oder <b>Alle Jahre</b>.</p><p>🟩 <b>Jahres-Kacheln</b>: jeder Tag ein Kästchen – je dunkler, desto länger gearbeitet. Antippen springt zum Tag. 📍 <b>Orte & Tätigkeiten</b>: wie oft du wo warst – diesen Monat, dieses Jahr und insgesamt (aus deinen Notizen „Ort - Tätigkeit“).</p><p>🔽 Jeder Kasten klappt per Tipp auf die Überschrift auf und zu – am Anfang sind alle zu.</p>`],
       ["🗓", "Korrektur & Soll", "ausgezahlt, geschenkt, anderer Monat", `<p>Unter <b>Monat</b> → <b>Korrektur / Soll</b>: z. B. „−20, ausgezahlt“. Oder für genau diesen Monat ein anderes Soll. Früher wurden weniger Stunden bezahlt? ⚙️ → <b>Bezahlte Stunden</b> → <b>Früher anders</b>.</p>`],
       ["📥", "Alten Zettel übernehmen", "einfach Text einfügen", `<p>⚙️ → <b>Import</b>: In Google Tabellen alles markieren, kopieren, einfügen, <b>Vorschau</b>, <b>Übernehmen</b>. Aus Google Tabellen oder Excel kommen auch die Monatswerte mit (Summe, Ü.-Alt, Ü.-Gesamt, 8 Stunden und →) – jeder alte Monat sieht dann genau so aus wie auf dem Zettel. Fehlen die, stellst du mit <b>„Konto stellen“</b> den Stand eines Monats ein.</p>`],
       ["🖨", "Drucken, Teilen & CSV", "für den Chef oder die Steuer", `<p>Unter <b>Monat</b> oder <b>Jahr</b> → <b>Drucken & Teilen</b>: als PDF (z. B. per WhatsApp oder Mail, auf dem iPhone über Teilen → Drucken), direkt drucken oder als Text. <b>CSV</b> (für Excel) gibt es unter Monat. Unter ⚙️ → Import & Sicherung gibt es <b>alles</b> als CSV.</p>`],
@@ -2506,6 +2678,22 @@ class StundenzettelCard extends HTMLElement {
       case "vnote": this._vplan = { ...this._vplan, note: el.value }; return;
       case "vpick": { const [from, to] = String(v).split("|"); this._vplan = { ...this._vplan, from, to, kind: "urlaub" }; this._redraw(); this.shadowRoot.querySelector(".pagehost")?.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
       case "search": this._search = { q: this._search?.q || "" }; this._vplan = null; this._open = null; this._redraw(); setTimeout(() => this.shadowRoot.querySelector(".nsearch")?.focus(), 80); return;
+      case "stsec": if (this._openSec.has(v)) this._openSec.delete(v); else this._openSec.add(v); return this._redraw(); // 🔽 Statistik-Kasten auf/zu
+      case "npall": if (this._npAll.has(v)) this._npAll.delete(v); else this._npAll.add(v); return this._redraw();
+      case "goday": this._month = iso.slice(0, 7); this._view = "monat"; this._open = null; this._redraw(); return this._scrollTo(iso); // 🟩 Kästchen → zum Tag
+      case "warnok": store.put("sz_warn_ok" + this._sfx, Number(v)); return this._redraw(); // ⏰ „Bin noch da“ – für diesen Stempel nicht mehr fragen
+      case "warnout": { // ⏰ Gehen vergessen → Tag mit der richtigen Uhrzeit eintragen (statt 23:59)
+        const w = this._warnInfo(d); if (!w) return this._redraw();
+        const b = this.shadowRoot.querySelector('input[data-w="end"]')?.value, s0 = w.stamp, e = d.days[s0.date];
+        if (!b) return this._toast("⚠️ Bitte eine Uhrzeit für Gehen eintragen");
+        let a = szMin(s0.in);
+        if (e?.kind === "work" && e.source === "stamp" && e.start) a = Math.min(a, szMin(e.start)); // 2. Besuch am Tag: Anfang bleibt der erste
+        if (szMin(b) < a) return this._toast(`⚠️ Gehen muss nach Kommen (${szHhmm(a)}) sein`);
+        const op = { type: "day_set", date: s0.date, kind: "work", start: szHhmm(a), end: b, note: e?.note || s0.note || "" };
+        if (e?.kind === "work" && e.pause_set && e.source !== "calendar") op.pause = e.pause;
+        if (await this._send({ type: "stamp_cancel" }, op)) this._toast(`🏁 ${s0.date === d.today ? "Heute" : dm(s0.date)} ${szHhmm(a)}–${b} eingetragen`);
+        return;
+      }
       case "gonote": this._search = null; this._month = iso.slice(0, 7); this._view = "monat"; this._noteOpen = iso; this._open = null; this._redraw(); return this._scrollTo(iso);
       case "cfgo": this._month = iso.slice(0, 7); this._view = "monat"; this._open = iso; this._fkind = null; this._redraw(); return this._scrollTo(iso);
       case "cfok": return this._set("conflict_ok", [...(st.conflict_ok || []), v]);

@@ -889,3 +889,27 @@ async def test_naechster_arbeitsbeginn_und_feierabend(hass: HomeAssistant, monke
     await hass.async_block_till_done()
     assert dt_util.parse_datetime(hass.states.get(nxt).state) == datetime(2026, 11, 11, 6, 30, tzinfo=tz)
     assert hass.states.get(fei).state == "unknown" and hass.states.get(fei).attributes["arbeitstag"] is False
+
+
+async def test_stempel_waechter(hass: HomeAssistant, freezer) -> None:
+    """⏰ Stempel-Wächter: Sensor „Stempel vergessen“ geht nach 12 Std. an (einstellbar, 0 = aus), auch über Mitternacht."""
+    tz = dt_util.get_default_time_zone()
+    m = await _setup(hass)  # Mi 04.11.2026, 12:00
+    ent = "binary_sensor.stundenzettel_stempel_vergessen"
+    await hass.async_block_till_done()
+    assert hass.states.get(ent).state == "off" and m.settings["stamp_warn"] == 12
+    m.apply([{"type": "stamp_in"}])
+    assert m.stamp_overdue() is None  # gerade erst rein
+    freezer.move_to(datetime(2026, 11, 5, 0, 30, tzinfo=tz))  # 12,5 Std. später – Gehen vergessen
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=2))
+    await hass.async_block_till_done()
+    st = hass.states.get(ent)
+    assert st.state == "on" and st.attributes["datum"] == "2026-11-04" and st.attributes["seit"] == "12:00" and st.attributes["stunden"] >= 12
+    m.apply([{"type": "set", "key": "stamp_warn", "value": 0}])  # 0 = Wächter aus
+    assert m.stamp_overdue() is None
+    m.apply([{"type": "set", "key": "stamp_warn", "value": "14,5"}])
+    assert m.settings["stamp_warn"] == 14.5 and m.stamp_overdue() is None
+    m.apply([{"type": "set", "key": "stamp_warn", "value": 12}, {"type": "stamp_out"}])
+    assert m.stamp_overdue() is None and not m.data["stamp"]
+    m.apply([{"type": "set", "key": "arbzg", "value": False}])
+    assert m.settings["arbzg"] is False

@@ -34,7 +34,11 @@ One click opens it right in your Home Assistant: [![Open in HACS](https://my.hom
 - 💶 **Paid hours** per month, **different in the past** (e.g. until December 2019: 160) and **corrections** (paid out, waived).
 - 🎌 **Holidays automatically** from a holiday calendar (e.g. the „Holidays“ integration for your state).
 - 🥪 **„8 hours and more“**: counts the long days (calculated without break).
-- 📊 **Statistics**: overtime curve, hours per month with target line, weekdays, vacation & sick per year, records – for one year or all years.
+- 📊 **Statistics**: overtime curve, hours per month with target line, 🟩 year tiles (one square per day, the darker the longer – tap to jump to the day), weekdays, 📍 places & activities, vacation & sick per year, records – for one year or all years. 🔽 Every box opens and closes with a tap on its heading (all closed at first).
+- 📍 **Places & activities** (in Statistics): how often were you where, and what did you do? This month, this year and all time side by side, e.g. “Lünen · 3× · 14× · 52×”. Comes from your notes “Place - activity” (like the note bar), each day counts once.
+- 📅 **Week bar** in Today: “This week 31.50 of 42.25 h” – the target comes from your normal day (⚙️), holidays without an entry don't count.
+- ⏰ **Clock-in watchdog**: clocked in for more than 12 h (e.g. forgot to clock out)? The card asks under Today **“Still there?”** – suggesting the leave time from your normal day. **Enter leave time** saves the day with the right time (instead of 23:59 at midnight), **Still here** leaves you alone. Limit under ⚙️ → Clocking by phone (0 = off), plus a sensor for your own automations.
+- ⚖️ **Working time act hints**: more than 10 h a day or less than 11 h rest until you arrive again? Then the day shows a small ⚖️ hint. The card doesn't change any numbers. Can be turned off under ⚙️ → Paid hours & balance.
 - 📄 **Compare your employer's sheet**: in a month pick the „Zeitsaldenliste“ PDF – where their hours differ they appear left of yours (green = employer has more, red = fewer), plus their balance. „Saldo Vormonat“ goes in as carried-over hours with one tap. Works only with this sheet type (PDF from a computer, no photos).
 - ⓘ **Tap-help**: in ⚙️ there's a small ⓘ next to the fields instead of long texts.
 - 📥 **Take over your old sheet**: just copy from Google Sheets/Excel/PDF and paste. From spreadsheets the **monthly values** come along too (total, carried over, balance, 8 hours and more) – every old month looks like on paper. Otherwise **„set the balance“** to the value of the paper sheet.
@@ -137,6 +141,7 @@ Everything else is in the card under **📖 Guide** (with search).
 | `sensor.stundenzettel_naechster_arbeitsbeginn` | 🔮 date + time when work starts next (later today, tomorrow, after the weekend). Attributes: `datum` (date), `beginn` (start), `ende` (end), `quelle` (source: eintrag = entry / kalender = calendar / plan = normal day), `notiz` (note), `in_tagen` (0 = today, 1 = tomorrow) |
 | `sensor.stundenzettel_feierabend_geplant` | 🏁 date + time when you finish today (clocked in without an entry: end of your normal day). No work today = “unknown”. Attributes: `arbeitstag` (work day), `beginn` (start), `quelle` (source), `eingestempelt` (clocked in), `vorbei` (already over) |
 | `binary_sensor.stundenzettel_eingestempelt` | on while you are clocked in |
+| `binary_sensor.stundenzettel_stempel_vergessen` | ⏰ on when you've been clocked in longer than set under ⚙️ (default 12 h) – attributes: seit (since), datum (date), stunden (hours), grenze (limit) |
 
 Actions: `stundenzettel.kommen` (clock in), `stundenzettel.gehen` (clock out), `stundenzettel.tag_eintragen` (record a day: date, kind, from, to, break, note …), `stundenzettel.abgleichen` (sync), `stundenzettel.daten_abrufen` (returns balance and months as a response).
 
@@ -162,6 +167,22 @@ actions:
     continue_on_error: true
     data:
       message: "⏱️ You're still clocked in – forgot to call it a day?"
+```
+
+Example: phone notification when the clock-in watchdog fires (forgot to clock out).
+
+```yaml
+alias: Timesheet – forgot to clock out
+description: Sends a message when you've been clocked in for too long (limit under ⚙️ → Clocking by phone).
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.stundenzettel_stempel_vergessen
+    to: "on"
+actions:
+  - action: notify.notify
+    continue_on_error: true
+    data:
+      message: "⏰ Clocked in since {{ state_attr('binary_sensor.stundenzettel_stempel_vergessen', 'seit') }} – forgot to clock out?"
 ```
 
 Example: turn up the heating 30 minutes before you finish work (work days only).
