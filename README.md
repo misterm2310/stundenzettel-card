@@ -34,8 +34,13 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 - 💶 **Bezahlte Stunden** pro Monat, **früher anders** (z. B. bis Dezember 2019: 160) und **Korrekturen** (ausgezahlt, geschenkt).
 - 🎌 **Feiertage automatisch** aus einem Feiertags-Kalender (z. B. Integration „Feiertage“ für dein Bundesland).
 - 🥪 **„8 Stunden und →“**: zählt die langen Tage (ohne Pause gerechnet).
-- 📊 **Statistik**: Überstunden-Kurve, Stunden pro Monat mit Soll-Linie, Wochentage, Urlaub & Krank pro Jahr, Rekorde – für ein Jahr oder alle Jahre.
+- 📊 **Statistik**: Überstunden-Kurve, Stunden pro Monat mit Soll-Linie, 🟩 Jahres-Kacheln (jeder Tag ein Kästchen, je dunkler, desto länger – antippen springt zum Tag), Wochentage, 📍 Orte & Tätigkeiten, Urlaub & Krank pro Jahr, Rekorde – für ein Jahr oder alle Jahre. 🟣 Im Look der Einkaufsliste: oben Reiter-Pillen (Konto, Monate, Kacheln, Wochentage, Orte, Urlaub & Krank, Rekorde), das Jahr per Ausklappliste, dünne Balken-Ranglisten.
+- 📍 **Orte & Tätigkeiten** (in der Statistik): Wie oft warst du wo, und was hast du gemacht? Diesen Monat, dieses Jahr und insgesamt nebeneinander, z. B. „Lünen · 3× · 14× · 52×“. Kommt aus deinen Notizen „Ort - Tätigkeit“ (wie die Notiz-Leiste), jeder Eintrag zählt – zweimal Lünen am Tag = 2×.
+- 📅 **Wochen-Balken** in Heute: „Diese Woche 31,50 von 42,25 Std.“ – das Soll kommt aus deinem normalen Tag (⚙️), Feiertage ohne Eintrag zählen nicht mit.
+- ⏰ **Stempel-Wächter**: Bist du länger als 12 Std. eingestempelt (z. B. Gehen vergessen), fragt die Karte unter Heute **„Noch da?“** – mit der Uhrzeit aus deinem normalen Tag als Vorschlag. **Gehen eintragen** speichert den Tag mit der richtigen Uhrzeit (statt 23:59 um Mitternacht), **Bin noch da** lässt dich in Ruhe. Grenze unter ⚙️ → Stempeln per Handy (0 = aus), dazu ein Sensor für eigene Automationen.
+- ⚖️ **Arbeitszeitgesetz-Hinweise**: Mehr als 10 Std. am Tag oder weniger als 11 Std. Ruhe bis zum nächsten Kommen? Dann steht am Tag ein kleiner ⚖️-Hinweis. Die Karte rechnet nichts um. Abschaltbar unter ⚙️ → Bezahlte Stunden & Konto.
 - 📄 **Zettel vom Chef vergleichen**: im Monat die „Zeitsaldenliste“ als PDF wählen – wo seine Stunden anders sind, stehen sie links neben deinen (grün = Chef hat mehr, rot = weniger), dazu sein Saldo. „Saldo Vormonat“ geht mit einem Tipp als Ü.-Alt rein. Geht nur mit diesem Zettel-Typ (PDF vom Computer, keine Fotos).
+- 🩺 **Gesundheit** (⚙️): **Alles ok?** sucht nach Dingen, die nicht zusammenpassen (Kalender oder Zone weg, Stempeln halb eingerichtet, fehlende Arbeitstage der letzten 2 Wochen, Fehler, wartende Änderungen) – jeder Fund mit „so reparierst du's“. Dazu **Fehler-Protokoll** und **Ressourcen** (wie viel Platz der Stundenzettel braucht).
 - ⓘ **Hilfe zum Antippen**: In ⚙️ steht neben den Feldern ein kleines ⓘ statt langer Texte.
 - 📥 **Alten Zettel übernehmen**: einfach aus Google Tabellen/Excel/PDF kopieren und einfügen. Aus Tabellen kommen auch die **Monatswerte** mit (Summe, Ü.-Alt, Ü.-Gesamt, 8 Stunden und →) – jeder alte Monat sieht aus wie auf dem Zettel. Sonst **„Konto stellen“** auf den Stand vom Zettel.
 - 📤 **Drucken & Teilen** für Monat und Jahr: als **PDF** (WhatsApp, Mail, iPhone-Druck), drucken oder als Text – unten mit ✍️ **Unterschrift-Linien** für dich und den Chef, 📄 **CSV**, 💾 **Sicherung**, 📜 **Verlauf**, 📌 **Seitenleiste**.
@@ -43,6 +48,7 @@ Ein Klick öffnet es direkt in deinem Home Assistant: [![In HACS öffnen](https:
 - ✅ **Tag abschließen**: Feierabend und alles eingetragen? In Heute neben „Eintrag für heute“ auf **✅ Tag abschließen** tippen – Kommen/Gehen und die Notiz-Leiste verschwinden, nur der Eintrag bleibt stehen. Gilt nur für diesen einen Tag (morgen ist alles wieder da) und auf allen Geräten; **🔓 Wieder öffnen** holt alles zurück.
 - 📅 **Tage blättern** in Heute: ‹ › oben in der Stunden-Kachel oder wischen.
 - 📝 **Notiz-Leiste**: An Arbeitstagen stehen unter Heute direkt unter Kommen/Gehen deine 6 häufigsten Orte und 6 Tätigkeiten als Knöpfe (lernt aus deinen Notizen) – **1 Tipp, schon steht es in der Notiz**, auch beim Stempeln und ohne Netz, mit ↩️ Rückgängig. Jeder Ort kommt in eine neue Zeile. Steht nur „Baustelle“ aus dem Kalender drin, wird es durch den Ort ersetzt (Wort einstellbar unter ⚙️ → Notizen); die Uhrzeiten aus dem Kalender bleiben. Im Tag-Formular gibt's dieselben Knöpfe (nur bei Arbeit). 📍 **Ort vom Handy**: In ⚙️ → Stempeln per Handy den Sensor „… Geocoded location“ deiner HA-App wählen – dann steht der Ort, an dem du gerade bist (z. B. Lünen), vorne und ist schon vorgewählt. 🕘 **Letzter Ort**: Gleich daneben steht der Ort, an dem du davor warst (z. B. 📍 Altenberge, 🕘 Wettringen). Fährst du weiter nach Steinfurt, wird Steinfurt 📍 und Altenberge rückt auf 🕘. Home Assistant merkt sich das – auf allen Geräten gleich, auch offline und nach einem Neustart.
+- 🔮 **Für Automationen**: Sensoren **„Nächster Arbeitsbeginn“** und **„Feierabend geplant“** – zuerst aus deinen Einträgen, dann aus dem Kalender („Arbeiten“, bis 14 Tage voraus), sonst aus dem normalen Tag unter ⚙️. Urlaub, Krank, Frei und Feiertage werden übersprungen. So klingelt der Wecker nur an Arbeitstagen.
 - 👥 **Mehrere Stundenzettel**: Für eine zweite Person mit eigener Firma die Integration einfach nochmal hinzufügen (eigener Name) – eigene Zettel, eigene PIN, eigene Sensoren. Im Karten-Editor wählst du, welchen Stundenzettel die Karte zeigt.
 - 🔒 **PIN-Sperre** für ⚙️, fürs Ändern im Monat und älterer Tage (Heute und gestern gehen frei) oder die ganze Karte – prüft auch ohne Netz, sperrt nach 10 Minuten wieder.
 - 🌍 **Deutsch und Englisch** (automatisch wie dein Home Assistant).
@@ -133,7 +139,10 @@ Alles Weitere steht in der Karte unter **📖 Anleitung** (mit Suche).
 | `sensor.stundenzettel_resturlaub` | Resturlaub dieses Jahr (Attribut: genommen) |
 | `sensor.stundenzettel_kranktage_dieses_jahr` | Kranktage dieses Jahr |
 | `sensor.stundenzettel_kind_krank_dieses_jahr` | Tage „Kind krank“ dieses Jahr (fürs Kinderkrankengeld) |
+| `sensor.stundenzettel_naechster_arbeitsbeginn` | 🔮 Datum + Uhrzeit, wann die Arbeit das nächste Mal anfängt (heute später, morgen, nach dem Wochenende). Attribute: `datum`, `beginn`, `ende`, `quelle` (eintrag / kalender / plan), `notiz`, `in_tagen` (0 = heute, 1 = morgen) |
+| `sensor.stundenzettel_feierabend_geplant` | 🏁 Datum + Uhrzeit, wann heute Schluss ist (eingestempelt ohne Eintrag: Ende laut normalem Tag). Kein Arbeitstag heute = „unbekannt“. Attribute: `arbeitstag`, `beginn`, `quelle`, `eingestempelt`, `vorbei` |
 | `binary_sensor.stundenzettel_eingestempelt` | an, solange du eingestempelt bist |
+| `binary_sensor.stundenzettel_stempel_vergessen` | ⏰ an, wenn du länger eingestempelt bist als unter ⚙️ eingestellt (Standard 12 Std.) – Attribute: seit, datum, stunden, grenze |
 
 Aktionen: `stundenzettel.kommen`, `stundenzettel.gehen`, `stundenzettel.tag_eintragen` (Datum, Art, von, bis, Pause, Notiz …), `stundenzettel.abgleichen`, `stundenzettel.daten_abrufen` (gibt Konto und Monate als Antwort zurück).
 
@@ -159,6 +168,49 @@ actions:
     continue_on_error: true
     data:
       message: "⏱️ Du bist noch eingestempelt – Feierabend vergessen?"
+```
+
+Beispiel: Handy-Nachricht, wenn der Stempel-Wächter anschlägt (Gehen vergessen).
+
+```yaml
+alias: Stundenzettel – Stempel vergessen
+description: Schickt eine Nachricht, wenn du schon zu lange eingestempelt bist (Grenze unter ⚙️ → Stempeln per Handy).
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.stundenzettel_stempel_vergessen
+    to: "on"
+conditions:
+  - condition: state
+    entity_id: input_boolean.schalter_wartung
+    state: "off"
+actions:
+  - action: notify.notify
+    continue_on_error: true
+    data:
+      message: "⏰ Du bist seit {{ state_attr('binary_sensor.stundenzettel_stempel_vergessen', 'seit') }} Uhr eingestempelt – Gehen vergessen?"
+```
+
+Beispiel: Heizung 30 Minuten vor Feierabend hochdrehen (nur an Arbeitstagen).
+
+```yaml
+alias: Stundenzettel – Vor Feierabend heizen
+description: Dreht die Heizung 30 Minuten vor dem geplanten Feierabend hoch – nur an Tagen, an denen du arbeitest.
+triggers:
+  - trigger: time
+    at:
+      entity_id: sensor.stundenzettel_feierabend_geplant
+      offset: "-00:30:00"
+conditions:
+  - condition: state
+    entity_id: input_boolean.schalter_wartung
+    state: "off"
+actions:
+  - action: climate.set_temperature
+    continue_on_error: true
+    target:
+      entity_id: climate.wohnzimmer
+    data:
+      temperature: 21
 ```
 
 </details>

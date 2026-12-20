@@ -50,6 +50,7 @@ DEFAULT_SETTINGS: dict = {
     ],
     "absence_hours": 8.0,       # 🏖️ so viele Stunden zählt ein Urlaubs-, Kranken- oder Feiertag
     "round": 15,                # 🔄 Stempelzeiten auf 15 Minuten runden (0 = gar nicht)
+    "arbzg": True,              # ⚖️ Hinweise nach Arbeitszeitgesetz: mehr als 10 Std. am Tag oder weniger als 11 Std. Ruhe
     "long_day": 8.0,            # 🥪 „8 Stunden und →“: Tage, an denen man mindestens so lange weg war
     "vacation_days": 30,        # 🏖️ Urlaubsanspruch pro Jahr
     "vacation_carry": {},       # 🧳 Resturlaub aus dem Vorjahr je Jahr, z. B. {"2026": 9}
@@ -68,6 +69,7 @@ DEFAULT_SETTINGS: dict = {
     # 📍 Stempeln per Handy
     "stamp_person": "",         # z. B. person.max
     "stamp_zone": "",           # z. B. zone.arbeit
+    "stamp_warn": 12.0,         # ⏰ Stempel-Wächter: nach so vielen Stunden eingestempelt „Noch da?“ fragen (0 = aus)
     "place_sensor": "",         # 📍 Ort vom Handy: Sensor der HA-App, z. B. sensor.handy_geocoded_location (Attribut locality = Ort)
     # 📝 Notiz-Leiste
     "note_ph_on": True,         # Platzhalter ersetzen: steht nur dieses Wort in der Notiz, ersetzt der erste Ort es
@@ -86,6 +88,7 @@ DEFAULT_SETTINGS: dict = {
 }
 
 READ_BACK_DAYS = 40   # 📥 so viele Tage schaut der Kalender-Abgleich zurück
+PLAN_AHEAD_DAYS = 14  # 🔮 so weit schaut der Sensor „Nächster Arbeitsbeginn“ voraus
 HOLIDAY_AHEAD_DAYS = 400  # 🎌 so weit schaut die Karte nach Feiertagen voraus (Urlaubsplaner & Brückentage)
 SYNC_MINUTES = 15     # 🔁 alle 15 Minuten abgleichen
 MAX_LOG = 300

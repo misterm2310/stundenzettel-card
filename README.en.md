@@ -34,8 +34,13 @@ One click opens it right in your Home Assistant: [![Open in HACS](https://my.hom
 - 💶 **Paid hours** per month, **different in the past** (e.g. until December 2019: 160) and **corrections** (paid out, waived).
 - 🎌 **Holidays automatically** from a holiday calendar (e.g. the „Holidays“ integration for your state).
 - 🥪 **„8 hours and more“**: counts the long days (calculated without break).
-- 📊 **Statistics**: overtime curve, hours per month with target line, weekdays, vacation & sick per year, records – for one year or all years.
+- 📊 **Statistics**: overtime curve, hours per month with target line, 🟩 year tiles (one square per day, the darker the longer – tap to jump to the day), weekdays, 📍 places & activities, vacation & sick per year, records – for one year or all years. 🟣 In the shopping-list look: tab pills at the top (Balance, Months, Tiles, Weekdays, Places, Vacation & sick, Records), the year by drop-down, thin ranking bars.
+- 📍 **Places & activities** (in Statistics): how often were you where, and what did you do? This month, this year and all time side by side, e.g. “Lünen · 3× · 14× · 52×”. Comes from your notes “Place - activity” (like the note bar), every entry counts – twice in Lünen on one day = 2×.
+- 📅 **Week bar** in Today: “This week 31.50 of 42.25 h” – the target comes from your normal day (⚙️), holidays without an entry don't count.
+- ⏰ **Clock-in watchdog**: clocked in for more than 12 h (e.g. forgot to clock out)? The card asks under Today **“Still there?”** – suggesting the leave time from your normal day. **Enter leave time** saves the day with the right time (instead of 23:59 at midnight), **Still here** leaves you alone. Limit under ⚙️ → Clocking by phone (0 = off), plus a sensor for your own automations.
+- ⚖️ **Working time act hints**: more than 10 h a day or less than 11 h rest until you arrive again? Then the day shows a small ⚖️ hint. The card doesn't change any numbers. Can be turned off under ⚙️ → Paid hours & balance.
 - 📄 **Compare your employer's sheet**: in a month pick the „Zeitsaldenliste“ PDF – where their hours differ they appear left of yours (green = employer has more, red = fewer), plus their balance. „Saldo Vormonat“ goes in as carried-over hours with one tap. Works only with this sheet type (PDF from a computer, no photos).
+- 🩺 **Health** (⚙️): **All ok?** looks for things that do not fit (calendar or zone gone, phone stamping half set up, missing work days of the last 2 weeks, errors, waiting changes) – each finding with “how to fix it”. Plus **Error log** and **Resources** (how much space the timesheet needs).
 - ⓘ **Tap-help**: in ⚙️ there's a small ⓘ next to the fields instead of long texts.
 - 📥 **Take over your old sheet**: just copy from Google Sheets/Excel/PDF and paste. From spreadsheets the **monthly values** come along too (total, carried over, balance, 8 hours and more) – every old month looks like on paper. Otherwise **„set the balance“** to the value of the paper sheet.
 - 📤 **Print & share** month and year: as **PDF** (WhatsApp, mail, iPhone printing), print or as text – with ✍️ **signature lines** for you and your employer at the bottom, 📄 **CSV**, 💾 **backup**, 📜 **log**, 📌 **sidebar**.
@@ -43,6 +48,7 @@ One click opens it right in your Home Assistant: [![Open in HACS](https://my.hom
 - ✅ **Close day**: done for the day and everything entered? In Today tap **✅ Close day** next to „Today's entry“ – Arrive/Leave and the note bar disappear, only the entry stays. Applies to this one day only (tomorrow everything is back) and on all devices; **🔓 Reopen** brings everything back.
 - 📅 **Flip through days** in Today: ‹ › at the top of the hours tile or swipe.
 - 📝 **Note bar**: on work days your 6 most used places and 6 activities sit right under Arrive/Leave in Today as buttons (learned from your notes) – **one tap and it's in the note**, also while clocked in and offline, with ↩️ undo. Each place goes on a new line. If the note only says „Baustelle“ from the calendar, the place replaces it (word adjustable under ⚙️ → Notes); the times from the calendar stay. The day form has the same buttons (work only). 📍 **Place from phone**: in ⚙️ → Clock in by phone pick your HA app's „… Geocoded location“ sensor – the town you are in right now (e.g. Lünen) is shown first and preselected. 🕘 **Last place**: right next to it is the town you were in before (e.g. 📍 Altenberge, 🕘 Wettringen). Drive on to Steinfurt and Steinfurt becomes 📍 while Altenberge moves to 🕘. Home Assistant remembers this – the same on all devices, also offline and after a restart.
+- 🔮 **For automations**: sensors **“Next work start”** and **“Planned end of work”** – taken from your entries first, then from the calendar (“Arbeiten”, up to 14 days ahead), otherwise from your normal day in ⚙️. Vacation, sick, off and public holidays are skipped. So the alarm only rings on work days.
 - 👥 **Several timesheets**: for a second person with their own employer simply add the integration again (with its own name) – own entries, own PIN, own sensors. In the card editor you pick which timesheet the card shows.
 - 🔒 **PIN lock** for ⚙️, for changes in the month and to older days (today and yesterday stay free) or the whole card – checked offline too, relocks after 10 minutes.
 - 🌍 **German and English** (automatically like your Home Assistant).
@@ -133,7 +139,10 @@ Everything else is in the card under **📖 Guide** (with search).
 | `sensor.stundenzettel_resturlaub` | Vacation left this year (attribute: taken) |
 | `sensor.stundenzettel_kranktage_dieses_jahr` | Sick days this year |
 | `sensor.stundenzettel_kind_krank_dieses_jahr` | „Child sick“ days this year (for the child sickness benefit) |
+| `sensor.stundenzettel_naechster_arbeitsbeginn` | 🔮 date + time when work starts next (later today, tomorrow, after the weekend). Attributes: `datum` (date), `beginn` (start), `ende` (end), `quelle` (source: eintrag = entry / kalender = calendar / plan = normal day), `notiz` (note), `in_tagen` (0 = today, 1 = tomorrow) |
+| `sensor.stundenzettel_feierabend_geplant` | 🏁 date + time when you finish today (clocked in without an entry: end of your normal day). No work today = “unknown”. Attributes: `arbeitstag` (work day), `beginn` (start), `quelle` (source), `eingestempelt` (clocked in), `vorbei` (already over) |
 | `binary_sensor.stundenzettel_eingestempelt` | on while you are clocked in |
+| `binary_sensor.stundenzettel_stempel_vergessen` | ⏰ on when you've been clocked in longer than set under ⚙️ (default 12 h) – attributes: seit (since), datum (date), stunden (hours), grenze (limit) |
 
 Actions: `stundenzettel.kommen` (clock in), `stundenzettel.gehen` (clock out), `stundenzettel.tag_eintragen` (record a day: date, kind, from, to, break, note …), `stundenzettel.abgleichen` (sync), `stundenzettel.daten_abrufen` (returns balance and months as a response).
 
@@ -159,6 +168,45 @@ actions:
     continue_on_error: true
     data:
       message: "⏱️ You're still clocked in – forgot to call it a day?"
+```
+
+Example: phone notification when the clock-in watchdog fires (forgot to clock out).
+
+```yaml
+alias: Timesheet – forgot to clock out
+description: Sends a message when you've been clocked in for too long (limit under ⚙️ → Clocking by phone).
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.stundenzettel_stempel_vergessen
+    to: "on"
+actions:
+  - action: notify.notify
+    continue_on_error: true
+    data:
+      message: "⏰ Clocked in since {{ state_attr('binary_sensor.stundenzettel_stempel_vergessen', 'seit') }} – forgot to clock out?"
+```
+
+Example: turn up the heating 30 minutes before you finish work (work days only).
+
+```yaml
+alias: Timesheet – heat up before end of work
+description: Turns up the heating 30 minutes before the planned end of work – only on days you work.
+triggers:
+  - trigger: time
+    at:
+      entity_id: sensor.stundenzettel_feierabend_geplant
+      offset: "-00:30:00"
+conditions:
+  - condition: state
+    entity_id: input_boolean.schalter_wartung
+    state: "off"
+actions:
+  - action: climate.set_temperature
+    continue_on_error: true
+    target:
+      entity_id: climate.wohnzimmer
+    data:
+      temperature: 21
 ```
 
 </details>

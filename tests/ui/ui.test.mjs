@@ -21,10 +21,10 @@ const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: p
 let fails = 0;
 const ok = (cond, text) => { console.log(`${cond ? "✅" : "❌"} ${text}`); if (!cond) fails++; };
 
-async function open(hash = "", width = 520) {
+async function open(hash = "", width = 520, at = "2026-11-04T10:00:00") {
   const page = await browser.newPage({ viewport: { width, height: 1000 }, deviceScaleFactor: SHOTS ? 2 : 1 });
   const errors = [];
-  await page.clock.setFixedTime(new Date("2026-11-04T10:00:00")); // 📅 Uhr auf den Tag der Beispiel-Daten stellen
+  await page.clock.setFixedTime(new Date(at)); // 📅 Uhr auf den Tag der Beispiel-Daten stellen
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" || (m.type() === "warning" && /Symbol fehlt/.test(m.text()))) errors.push(m.text()); });
   await page.goto(base + hash);
@@ -37,6 +37,27 @@ const click = async (page, sel) => { await card(page).locator(sel).first().click
 const shot = async (page, name) => { if (SHOTS) await card(page).screenshot({ path: `${SHOTS}/${name}.png` }); };
 
 {
+  // ⏰ Stempel-Wächter: um 19:00 ist man seit 06:30 eingestempelt (12,5 Std.) → „Noch da?“
+  const { page, errors } = await open("", 520, "2026-11-04T19:00:00");
+  const w = await card(page).locator(".szwarn").innerText().catch(() => "");
+  ok(/Noch da\?/.test(w) && /06:30/.test(w) && /12,50 Std\./.test(w), "Stempel-Wächter: fragt „Noch da?“ nach 12,5 Std.");
+  const sug = await card(page).locator('.szwarn input[data-w="end"]').inputValue();
+  ok(/^\d\d:\d\d$/.test(sug) && sug > "06:30" && sug <= "19:00", `Stempel-Wächter: Vorschlag fürs Gehen (${sug})`);
+  await shot(page, "1b-stempel-waechter");
+  await card(page).locator('.szwarn input[data-w="end"]').fill("16:45");
+  await click(page, '[data-a="warnout"]');
+  await page.waitForTimeout(150);
+  const wops = await page.evaluate(() => fake.msgs.filter((m) => m.type === "stundenzettel/apply").flatMap((m) => m.ops));
+  ok(wops.some((o) => o.type === "stamp_cancel") && wops.some((o) => o.type === "day_set" && o.date === "2026-11-04" && o.start === "06:30" && o.end === "16:45"), "Stempel-Wächter: „Gehen eintragen“ speichert 06:30–16:45");
+  ok(errors.length === 0, "Stempel-Wächter: keine Fehler" + (errors.length ? ` (${errors.join(" | ")})` : ""));
+  await page.close();
+  const p2 = await open("", 520, "2026-11-04T19:00:00");
+  await click(p2.page, '[data-a="warnok"]');
+  ok(await card(p2.page).locator(".szwarn").count() === 0, "Stempel-Wächter: „Bin noch da“ – Frage ist weg");
+  await p2.page.close();
+}
+
+{
   const { page, errors } = await open();
   const txt = async () => card(page).locator("ha-card").innerText();
   const heroTxt = await card(page).locator(".hero").first().innerText();
@@ -45,6 +66,14 @@ const shot = async (page, name) => { if (SHOTS) await card(page).screenshot({ pa
   const order = await card(page).locator("ha-card").evaluate((el) => { const t = el.innerText; return [t.indexOf("Heute, Mittwoch"), t.indexOf("Überstunden-Konto")]; });
   ok(order[0] >= 0 && order[0] < order[1], "Heute: Stunden heute stehen VOR dem Überstunden-Konto");
   ok(await card(page).locator(".kg.running input[data-v='start']").inputValue() !== "" && /Eingestempelt seit/.test(await txt()), "Heute: eingestempelt → Felder Kommen/Gehen, Kommen läuft");
+  const wk = await card(page).locator(".szweek").innerText().catch(() => "");
+  ok(/Diese Woche/.test(wk) && /von\s+\d/.test(wk) && /Std\./.test(wk), "Heute: Wochen-Balken „Diese Woche … von … Std.“");
+  ok(await card(page).locator(".szwarn").count() === 0, "Stempel-Wächter: nach 3,5 Std. noch keine Frage");
+  // ⚖️ Arbeitszeitgesetz: über 10 Std. und zu wenig Ruhe
+  const az = await page.evaluate(() => { const c = document.getElementById("c1"), dd = c._d.days; const keep = [dd["2026-10-05"], dd["2026-10-06"]];
+    dd["2026-10-05"] = { kind: "work", start: "06:00", end: "22:00", hours: 15.5 }; dd["2026-10-06"] = { kind: "work", start: "06:00", end: "12:00", hours: 5.75 };
+    const r = [c._arbzg("2026-10-05"), c._arbzg("2026-10-06")]; c._st.arbzg = false; r.push(c._arbzg("2026-10-05")); c._st.arbzg = true; dd["2026-10-05"] = keep[0]; dd["2026-10-06"] = keep[1]; return r; });
+  ok(az[0].some((x) => /über 10 Std/.test(x)) && az[1].some((x) => /nur 8,00 Std\. Ruhe/.test(x)) && az[2].length === 0, "Arbeitszeitgesetz: über 10 Std. und 8 Std. Ruhe erkannt, abschaltbar");
   await shot(page, "1-heute");
   await click(page, '[data-a="tab"][data-v="monat"]');
   ok(/Dein Konto heute/.test(await txt()) && /Soll bis heute/.test(await txt()) && /Gearbeitet bis heute/.test(await txt()), "Monat (läuft noch): Soll nur bis heute");
@@ -89,7 +118,25 @@ const shot = async (page, name) => { if (SHOTS) await card(page).screenshot({ pa
   }
   await click(page, '[data-a="back"]');
   await click(page, '[data-a="tab"][data-v="set"]');
-  for (const grp of ["Arbeitszeit", "Kalender & Stempeln", "Daten", "Ansicht", "App & Info"]) {
+  // 🩺 Gesundheit wie in der Einkaufsliste: eigene Gruppe, Fehler-Protokoll nicht mehr unter App & Info · 🔢 Zählzeile „N Einstellungen · M an“
+  const grps = await card(page).locator('.lgroup[data-a="setgrp"]').evaluateAll((els) => els.map((e) => [e.dataset.v, e.querySelector("small").textContent]));
+  ok(grps.map((g) => g[0]).join("|") === "Arbeitszeit|Kalender & Stempeln|Daten|Gesundheit|Ansicht|App & Info", "⚙️ Gruppen: Gesundheit steht nach Daten");
+  ok(grps.find((g) => g[0] === "Gesundheit")[1] === "Alles ok?, Fehler-Protokoll, Ressourcen" && /^\d+ Einstellungen · \d+ an$/.test(grps.find((g) => g[0] === "Ansicht")[1]) && /^5 Einstellungen · \d+ an$/.test(grps.find((g) => g[0] === "App & Info")[1]), "⚙️ Zählzeile wie in der Einkaufsliste");
+  await click(page, '[data-a="setgrp"][data-v="Gesundheit"]');
+  await shot(page, "5c-gesundheit");
+  await click(page, '.lrow[data-v="check"]');
+  ok(/Alles ok – nichts gefunden|Sache(n)? gefunden/.test(await txt()), "🩺 Alles ok? zeigt Ergebnis");
+  await shot(page, "5d-alles-ok");
+  await click(page, '[data-a="back"]');
+  await click(page, '.lrow[data-v="stats"]');
+  ok(/In Home Assistant/.test(await txt()) && /Tage/.test(await txt()) && /Auf diesem Gerät/.test(await txt()), "🩺 Ressourcen: Platz und Umfang");
+  await shot(page, "5e-ressourcen");
+  await click(page, '[data-a="back"]');
+  await click(page, '[data-a="setgrp"][data-v="Gesundheit"]');
+  const chk = await page.evaluate(() => { const c = document.getElementById("c1"), st = c._d.settings, keep = [st.stamp_person, st.stamp_zone, st.calendar];
+    st.stamp_person = "person.max"; st.stamp_zone = ""; st.calendar = "calendar.weg"; const r = c._checks().map((x) => x.t); [st.stamp_person, st.stamp_zone, st.calendar] = keep; return r; });
+  ok(chk.some((t) => /halb eingerichtet/.test(t)) && chk.some((t) => /calendar\.weg/.test(t)), "🩺 Alles ok? findet halbes Stempeln und fehlenden Kalender");
+  for (const grp of ["Arbeitszeit", "Kalender & Stempeln", "Daten", "Gesundheit", "Ansicht", "App & Info"]) {
     await click(page, `[data-a="setgrp"][data-v="${grp}"]`);
     const keys = await card(page).locator('[data-a="sheet"]').evaluateAll((els) => els.map((e) => e.dataset.v));
     for (const k of keys) {
@@ -114,13 +161,43 @@ const shot = async (page, name) => { if (SHOTS) await card(page).screenshot({ pa
   await page.waitForTimeout(150);
   const kgOps = await page.evaluate(() => fake.msgs.filter((m) => m.type === "stundenzettel/apply").flatMap((m) => m.ops));
   ok(kgOps.some((o) => o.type === "day_set" && o.date === "2026-11-04" && o.end === "16:15" && o.start), "Gehen-Feld ändern trägt den Tag ein (day_set)");
-  // 📈 Statistik
+  // 📈 Statistik im Look der Einkaufsliste: lila Reiter-Pillen oben, immer genau ein Teil sichtbar (Start: Konto)
   await click(page, '[data-a="tab"][data-v="stat"]');
-  ok(/Überstunden-Konto/i.test(await txt()) && /Wochentage/i.test(await txt()) && /Rekorde/i.test(await txt()) && /Urlaub & Krank pro Jahr/i.test(await txt()) && await card(page).locator(".chart svg polyline").count() === 2, "Statistik: Kurve, Wochentage, Urlaub & Krank, Rekorde");
-  await shot(page, "7-statistik");
+  const pills = await card(page).locator('.sttabs .tab[data-a="sttab"]').count();
+  ok(pills === 7 && await card(page).locator(".sttabs .tab.active").count() === 1 && await card(page).locator('.sttabs .tab.active[data-v="konto"]').count() === 1 && await card(page).locator(".chart svg polyline").count() === 2 && await card(page).locator(".stx .yrbig").count() === 3, "Statistik: 7 Reiter-Pillen, Start auf Konto mit Kurve und 3 großen Zahlen");
+  ok(await card(page).locator(".stsec, .yrchips").count() === 0, "Statistik: keine Klapp-Kästen und keine Jahres-Knöpfe");
+  const yopts = await card(page).locator('select[data-a="statyear"] option').evaluateAll((els) => els.map((e) => e.value));
+  ok(yopts[0] === "all" && yopts.includes("2026"), "Statistik: Jahr als Ausklappliste, „Alle Jahre“ ganz oben");
+  await card(page).locator('select[data-a="statyear"]').selectOption("all");
+  await page.waitForTimeout(150);
+  ok(await card(page).locator('select[data-a="statyear"]').inputValue() === "all" && /Alle Jahre/.test(await txt()), "Statistik: „Alle Jahre“ wählbar");
   await card(page).locator('select[data-a="statyear"]').selectOption("2026");
   await page.waitForTimeout(150);
-  ok(/Stunden pro Monat/i.test(await txt()) && await card(page).locator(".vb").count() >= 2, "Statistik: Jahr 2026 zeigt Monats-Balken");
+  await click(page, '[data-a="sttab"][data-v="kacheln"]');
+  ok(await card(page).locator(".chart svg").count() === 0 && await card(page).locator('.sttabs .tab.active[data-v="kacheln"]').count() === 1, "Statistik: Reiter wechselt den Inhalt");
+  ok(await card(page).locator(".hmg .hm:not(.pad)").count() === 365 && await card(page).locator(".hmg .hm.l1, .hmg .hm.l2, .hmg .hm.l3, .hmg .hm.l4").count() > 20 && await card(page).locator(".hmm span").count() === 12, "Jahres-Kacheln: 365 Kästchen, 12 Monate, Arbeitstage eingefärbt");
+  await click(page, '[data-a="sttab"][data-v="orte"]');
+  const np = await card(page).locator(".nps").first().innerText();
+  ok(/Orte/i.test(np) && /Musterstadt/.test(np) && /Nov/i.test(np) && /2026/.test(np) && /Alle/i.test(np) && /\d+×/.test(np) && await card(page).locator(".nps .yrrow .bar").count() >= 3, "Orte & Tätigkeiten: Balken + Monat, Jahr und Alle nebeneinander");
+  ok(await card(page).locator(".nps").count() === 2 && /Terrasse/.test(await card(page).locator(".nps").nth(1).innerText()), "Orte & Tätigkeiten: Tätigkeiten stehen extra");
+  await shot(page, "7b-statistik-orte");
+  const dbl = await page.evaluate(() => { const c = document.getElementById("c1"), dd = c._d.days, keep = dd["2026-11-02"];
+    dd["2026-11-02"] = { kind: "work", start: "06:30", end: "16:15", hours: 9.25, note: "Testort - Bohren\nTestort - Bohren, Schrauben" };
+    const t = c._placeStats(); dd["2026-11-02"] = keep; return t; });
+  ok(/Testort<\/span>.*?<span class="n3"><span>2×<\/span><span>2×<\/span><span><b>2×/.test(dbl) && /Bohren<\/span>.*?<span class="n3"><span>2×/.test(dbl) && /Schrauben<\/span>.*?<span class="n3"><span>1×/.test(dbl), "Orte & Tätigkeiten: zweimal am selben Tag zählt 2×");
+  await click(page, '[data-a="sttab"][data-v="wochentage"]');
+  const wbars = await card(page).locator(".stx .yrrow .bar i").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left - e.parentElement.getBoundingClientRect().left)));
+  ok(/Wochentage/i.test(await txt()) && wbars.length >= 5 && wbars.every((x) => x === 0), "Statistik: Wochentags-Balken stehen alle links");
+  await click(page, '[data-a="sttab"][data-v="urlaub"]');
+  ok(/Urlaub pro Jahr/.test(await txt()) && /Krank pro Jahr/.test(await txt()), "Statistik: Urlaub & Krank pro Jahr");
+  await click(page, '[data-a="sttab"][data-v="rekorde"]');
+  ok(/Rekorde/i.test(await txt()) && /Längster Tag/.test(await txt()) && await card(page).locator(".stx .yrbig.rec").count() >= 4, "Statistik: Rekorde als Kacheln");
+  await shot(page, "7-statistik");
+  await click(page, '[data-a="sttab"][data-v="monate"]');
+  ok(/Stunden pro Monat/i.test(await txt()) && await card(page).locator(".yrmonths .vb").count() >= 2 && await card(page).locator(".stx .yrrow.under").count() >= 1, "Statistik: Monats-Säulen + Liste, unter Soll orange");
+  await click(page, '[data-a="sttab"][data-v="kacheln"]');
+  await click(page, '.hmg .hm[data-d="2026-11-03"]');
+  ok(/November 2026/.test(await txt()) && await card(page).locator('.dayrow[data-d="2026-11-03"]').count() === 1, "Jahres-Kacheln: Kästchen antippen springt zum Tag im Monat");
   // 💶 Lohnabrechnung
   await click(page, '[data-a="tab"][data-v="monat"]');
   await click(page, '[data-a="monthform"]');

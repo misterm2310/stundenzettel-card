@@ -3,7 +3,7 @@
  * Alle Daten liegen in deinem Home Assistant (Integration „Stundenzettel“) – die Karte zeigt nur an und schickt Änderungen.
  */
 
-const SZ_VERSION = "1.0.4";
+const SZ_VERSION = "1.0.5";
 const REPO = "https://github.com/misterm2310/stundenzettel-card";
 const PAYPAL = "https://paypal.me/MarcoStrickmann";
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -27,7 +27,16 @@ const SZ_FORM_KINDS = ["work", "urlaub", "krank", "feiertag", "frei", "pauschal"
 const SZ_KGROUP = { urlaub_halb: "urlaub", kind_krank: "krank" };
 const szKGroup = (k) => SZ_KGROUP[k] || k;
 const SOURCE = { calendar: "📅 aus dem Kalender", stamp: "⏱️ gestempelt", card: "✍️ von Hand", import: "📥 Import", holiday: "🎌 Feiertags-Kalender" };
+// 🟩 Jahres-Kacheln: Farben für freie Tage (Urlaub nicht grün, sonst sieht er aus wie Arbeit)
+const SZ_HMC = { urlaub: "#00acc1", urlaub_halb: "#00acc1", krank: "#e53935", kind_krank: "#e53935", feiertag: "#8e24aa", frei: "#9e9e9e", pauschal: "#fb8c00" };
 const SZ_NEWS = [
+  ["1.0.5", "🎉 <b>Version 1.0.5</b>: Alles aus 6 Betas ist jetzt fest drin – danke fürs Testen!"],
+  ["1.0.5-beta.6", "📅 <b>Jahr in der Statistik wieder als Ausklappliste:</b> „Alle Jahre“ steht ganz oben, darunter jedes Jahr – statt vieler Knöpfe nebeneinander (bei 15 Jahren war das zu viel)"],
+  ["1.0.5-beta.5", "🎨 <b>Statistik im Look der Einkaufsliste:</b> Oben lila Reiter-Pillen (Konto, Monate, Kacheln, Wochentage, Orte, Urlaub &amp; Krank, Rekorde) statt langer Liste zum Auf- und Zuklappen, dazu schlichte Überschriften und dünne Balken-Ranglisten wie bei den Einkäufen · 📊 <b>Stunden pro Monat</b> jetzt auch als Liste mit Zahl und Soll – unter Soll in Orange · 🐞 Die Wochentags-Balken stehen wieder sauber links (vorher rutschte z. B. der Freitag in die Mitte) · 🩺 <b>Neue Gruppe „Gesundheit“</b> in ⚙️ wie bei Einkaufsliste, Fixkosten und Kegelclub: <b>Alles ok?</b> sucht nach Dingen, die nicht zusammenpassen (Kalender oder Zone weg, Stempeln halb eingerichtet, fehlende Arbeitstage der letzten 2 Wochen, Fehler, wartende Änderungen) – mit Knopf zum Reparieren, dazu <b>Fehler-Protokoll</b> (zog aus „App &amp; Info“ um) und <b>Ressourcen</b> (wie viel Platz alles braucht) · 🔢 Gruppen mit Ein/Aus-Sachen zeigen jetzt wie in der Einkaufsliste „3 Einstellungen · 1 an“"],
+  ["1.0.5-beta.4", "📍 <b>Orte & Tätigkeiten zählen jetzt jeden Eintrag:</b> Warst du an einem Tag zweimal in Lünen, steht da 2× statt 1× – genauso bei den Tätigkeiten"],
+  ["1.0.5-beta.3", "⏰ <b>Stempel-Wächter:</b> Bist du länger als 12 Std. eingestempelt (z. B. Gehen vergessen), fragt die Karte unter Heute „Noch da?“ – mit der Uhrzeit aus deinem normalen Tag als Vorschlag. „Gehen eintragen“ speichert den Tag richtig (statt 23:59), „Bin noch da“ lässt dich in Ruhe. Grenze unter ⚙️ → Stempeln per Handy, dazu neuer Sensor „Stempel vergessen“ für Automationen · ⚖️ <b>Arbeitszeitgesetz-Hinweise:</b> Mehr als 10 Std. am Tag oder weniger als 11 Std. Ruhe bis zum nächsten Kommen? Dann steht am Tag ein kleiner ⚖️-Hinweis (abschaltbar unter ⚙️ → Bezahlte Stunden & Konto) · 📅 <b>Wochen-Balken</b> in Heute: „Diese Woche 31,50 von 42,25 Std.“ – Soll aus deinem normalen Tag · 📍 <b>Orte & Tätigkeiten</b> in der Statistik: wie oft du wo warst und was du gemacht hast – diesen Monat, dieses Jahr und insgesamt nebeneinander (aus deinen Notizen) · 🟩 <b>Jahres-Kacheln</b> in der Statistik: jeder Tag ein Kästchen, je dunkler, desto länger – antippen springt zum Tag · 🔽 <b>Statistik zum Zuklappen:</b> jeder Kasten geht per Tipp auf die Überschrift auf und zu (wie bei den Fixkosten)"],
+  ["1.0.5-beta.2", "🔮 <b>Zwei neue Sensoren für Automationen:</b> „Nächster Arbeitsbeginn“ (wann geht es wieder los – heute später, morgen oder nach dem Wochenende) und „Feierabend geplant“ (wann ist heute Schluss). Geschaut wird zuerst in deine Einträge, dann in den Kalender (Termin „Arbeiten“, bis 14 Tage voraus), sonst in den normalen Tag unter ⚙️. Urlaub, Krank, Frei und Feiertage werden übersprungen. So klingelt z. B. der Wecker nur an Arbeitstagen oder die Heizung springt vor Feierabend an – Beispiel in der Anleitung (README)"],
+  ["1.0.5-beta.1", "🐶 <b>Wachhund-Update:</b> Die Prüf-Automatik auf GitHub nutzt jetzt die neue Version 7 von „setup-node“ (Vorschlag vom Dependabot-Wachhund). Merkst du nichts von – an der Karte ändert sich nichts, sie wird nur weiter sauber geprüft"],
   ["1.0.4", "🎉 <b>Version 1.0.4</b>: Alles aus 2 Betas ist jetzt fest drin – danke fürs Testen!"],
   ["1.0.4-beta.2", "🕘 <b>Letzter Ort in der Schnellauswahl:</b> Neben dem 📍 Ort, an dem du gerade bist, steht jetzt auch der Ort, an dem du davor warst (z. B. 📍 Altenberge und 🕘 Wettringen). Fährst du weiter nach Steinfurt, wird Steinfurt der 📍 und Altenberge rückt auf 🕘 – Wettringen fällt raus. Home Assistant merkt sich das, also auf allen Geräten gleich, auch in der Offline-App und nach einem Neustart"],
   ["1.0.4-beta.1", "✅ <b>Tag abschließen:</b> Feierabend und alles eingetragen? In „Heute“ beim „Eintrag für heute“ auf <b>✅ Tag abschließen</b> tippen – Kommen/Gehen und die Notiz-Leiste verschwinden, nur der Eintrag bleibt stehen. Gilt nur für diesen Tag (morgen ist alles wieder da), auf allen Geräten, und „🔓 Wieder öffnen“ holt alles zurück · 🇬🇧 <b>Englische Anleitung komplett:</b> Die README auf Englisch ist jetzt so ausführlich wie die deutsche · 🧪 <b>Mehr Tests</b> und ein 🐶 <b>Wachhund</b> (Dependabot), der einmal im Monat schaut, ob die Prüf-Automatik veraltet ist – merkst du nichts von, macht spätere Betas aber sicherer"],
@@ -201,7 +210,7 @@ const pinLock = (k = "") => (PIN_LOCKS[k] ||= { until: 0 });
 const pinOpen = (k = "") => pinLock(k).until > Date.now();
 // 🔒 Diese Knöpfe ändern etwas – mit „Ändern nur mit PIN“ fragen sie erst nach der PIN
 const szAddDays = (iso, n) => { const t = new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
-const SZ_EDIT_ACTS = new Set(["in", "out", "cancelstamp", "open", "quick", "vplan", "cfgo", "cfok", "monthform", "payslip", "unsheet", "kg", "kgnow", "bosspick", "bossue", "bossmine", "bossalt", "bossdel", "undo", "nbplace", "nbact"]);
+const SZ_EDIT_ACTS = new Set(["in", "out", "cancelstamp", "open", "quick", "vplan", "cfgo", "cfok", "monthform", "payslip", "unsheet", "kg", "kgnow", "bosspick", "bossue", "bossmine", "bossalt", "bossdel", "undo", "nbplace", "nbact", "warnout"]);
 const pinTouch = (k = "") => { if (pinOpen(k)) pinLock(k).until = Date.now() + 10 * 60 * 1000; };
 // 📴 PIN ohne Netz prüfen: HA schickt einen Offline-Schlüssel (PBKDF2-SHA256), die Karte rechnet genauso nach.
 // Ohne https (z. B. http://192.168…) gibt es kein crypto.subtle – dann rechnet ein kleines SHA-256 hier im Code.
@@ -825,9 +834,6 @@ ol.steps li { margin:3px 0; }
 .tile .dl { font-size:.72em; display:block; margin-top:2px; color:var(--secondary-text-color); }
 .tile .dl.up { color:#e53935; }
 .tile .dl.down { color:#43a047; }
-.recs { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:6px; margin:0 2px 8px; }
-.tile.rec { border-left:4px solid var(--rc); }
-.tile.rec > span:first-child ha-icon { color:var(--rc); }
 .tile .rs { font-size:.72em; color:var(--secondary-text-color); display:block; }
 .stbar .c.click { cursor:pointer; }
 table.sttab td, table.sttab th { padding:6px 4px; border-bottom:1px solid var(--divider-color); text-align:left; }
@@ -838,10 +844,6 @@ table.sttab td:not(:first-child), table.sttab th:not(:first-child) { text-align:
 i.dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:0; }
 .cellbar { position:relative; display:block; min-width:84px; padding:2px 6px; isolation:isolate; }
 .cellbar i { position:absolute; right:0; top:0; bottom:0; background:color-mix(in srgb, #e53935 22%, transparent); border-radius:6px; z-index:-1; }
-.hbar { display:grid; grid-template-columns:minmax(90px, 38%) 1fr auto; align-items:center; gap:8px; margin:5px 2px; font-size:.9em; }
-.hbar > span { display:flex; align-items:center; gap:5px; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.hbar > span ha-icon { --mdc-icon-size:16px; color:#fb8c00; flex:none; }
-.hbar i { display:block; height:12px; border-radius:6px; background:var(--bc, var(--pc)); }
 .minibars { display:flex; align-items:flex-end; gap:2px; height:64px; padding:4px 2px; border-bottom:1px solid var(--divider-color); }
 .minibars i { flex:1; min-width:2px; max-width:14px; border-radius:3px 3px 0 0; background:var(--bc, var(--pc)); }
 .mxwrap { overflow-x:auto; margin:0 -2px; }
@@ -857,7 +859,6 @@ table.matrix th small { display:block; font-size:9.5px; font-weight:400; color:v
 .pp .av.ph img { width:100%; height:100%; object-fit:cover; display:block; }
 img.phav { border-radius:50%; object-fit:cover; flex:none; vertical-align:middle; margin-right:8px; }
 .item > img.phav { margin-right:2px; }
-.hbar img.phav { margin-right:2px; }
 table.sttab img.phav { margin-right:7px; }
 .hero { position:relative; }
 img.phhero { position:absolute; right:14px; top:50%; transform:translateY(-50%); width:72px; height:72px; border-radius:50%; object-fit:cover; box-shadow:0 0 0 3px var(--hc); }
@@ -866,7 +867,6 @@ img.phhero { position:absolute; right:14px; top:50%; transform:translateY(-50%);
 .phprev img { width:100%; height:100%; object-fit:cover; }
 .phprev ha-icon { --mdc-icon-size:30px; opacity:.5; }
 .phrow label.btn { cursor:pointer; }
-.hbar.click { cursor:pointer; }
 /* 📤 Drucken & Teilen (beta.6) */
 .prchoice { display:flex; flex-wrap:wrap; gap:8px; margin:2px 0 10px; }
 .prqr { display:flex; flex-direction:column; align-items:center; gap:8px; margin:6px 0 10px; }
@@ -929,6 +929,74 @@ img.phhero { position:absolute; right:14px; top:50%; transform:translateY(-50%);
 @media (max-width:420px) { .kg { gap:6px; } .kgf { padding:5px 4px 5px 8px; } .kgf input[type=time] { font-size:1.1em; } .kgf .iconbtn { padding:6px; } .kgf .iconbtn .lbl { display:none; } }
 .zr.sub { font-size:.8em; color:var(--secondary-text-color); padding-top:0; }
 .wizbox.payslip { border-color:#43a047; }
+.wizbox.szwarn { border-color:#fb8c00; border-style:solid; background:color-mix(in srgb, #fb8c00 8%, transparent); }
+.szwarn .btnrow { flex-wrap:wrap; align-items:center; }
+.szwtime { white-space:nowrap; display:inline-flex; align-items:center; gap:6px; margin:0 4px 0 0; }
+.szwtime input { font:inherit; padding:4px 6px; border-radius:8px; border:1px solid var(--divider-color); background:var(--card-background-color); color:var(--primary-text-color); }
+.szweek { margin:10px 2px 2px; }
+.szweek .szwl { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.9em; }
+.szweek .szwl > span:first-child { display:inline-flex; align-items:center; gap:6px; }
+.szweek .szwv { font-weight:600; font-variant-numeric:tabular-nums; }
+.szweek .szwl ha-icon { --mdc-icon-size:18px; color:#1e88e5; }
+.szweek .szwt { display:block; height:8px; margin:5px 0 0; border-radius:4px; background:color-mix(in srgb, var(--primary-text-color) 10%, transparent); overflow:hidden; }
+.szweek .szwf { display:block; height:100%; border-radius:4px; background:#1e88e5; transition:width .4s; }
+.szweek .szwf.full { background:#43a047; }
+/* 📊 Statistik im Look der Einkaufsliste (1.0.5-beta.5): Jahr-Knöpfe, lila Reiter-Pillen, schlichte Überschriften, dünne Balken-Ranglisten */
+.stx { margin:2px 4px 6px; }
+.stx .yrsel { margin:4px 0 8px; }
+.stx .statsel { box-sizing:border-box; width:100%; min-height:40px; font:inherit; font-size:1em; font-weight:600; padding:6px 12px; border-radius:12px; border:1px solid color-mix(in srgb, var(--primary-text-color, #000) 22%, transparent); background:var(--card-background-color, transparent); color:var(--primary-text-color); cursor:pointer; }
+.sttabs { --pc:#5e35b1; display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 6px; }
+.sttabs .tab { color:var(--primary-text-color); }
+.sttabs .tab.active { color:#fff; }
+.sttabs .tab ha-icon { --mdc-icon-size:18px; }
+.stx h4 { margin:12px 0 4px; font-size:1em; font-weight:700; }
+.stx .hint { font-size:.85em; color:var(--secondary-text-color); margin:8px 0 4px; }
+.stx .yrrow { display:flex; align-items:center; gap:8px; margin:3px 0; }
+.stx .yrrow .nm { flex:0 0 38%; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.stx .yrrow .nm small { display:block; font-size:.82em; color:var(--secondary-text-color); opacity:.9; overflow:hidden; text-overflow:ellipsis; }
+.stx .yrrow .bar { flex:1; height:10px; border-radius:5px; background:var(--divider-color, rgba(127,127,127,.2)); overflow:hidden; }
+.stx .yrrow .bar i { display:block; height:100%; border-radius:5px; background:var(--pc); }
+.stx .yrrow.under .bar i { background:#fb8c00; }
+.stx .yrrow.sel .nm { font-weight:700; }
+.stx .yrrow .grow { flex:1; }
+.stx .yrrow .n { flex:0 0 auto; min-width:2.2em; text-align:right; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.stx .yrrow .n3 { flex:0 0 auto; display:grid; grid-template-columns:repeat(3, 40px); text-align:right; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+.stx .yrrow .n3 b { color:var(--primary-text-color); font-weight:600; }
+.stx .yrrow.nph { margin:0; font-size:.75em; }
+.stx .yrtop { display:flex; gap:8px; margin:6px 0; }
+.stx .yrbig { flex:1; min-width:0; padding:10px; border-radius:12px; background:var(--secondary-background-color, rgba(127,127,127,.12)); text-align:center; }
+.stx .yrbig b { display:block; font-size:1.5em; line-height:1.2; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.stx .yrbig small { display:block; color:var(--secondary-text-color); font-size:.8em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.stx .yrtop.recs { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); }
+.stx .yrbig.rec b { font-size:1.25em; margin:2px 0; }
+.stx .yrmonths { display:flex; align-items:stretch; gap:3px; height:96px; margin:6px 0 8px; overflow-x:auto; }
+.stx .yrmonths > span { flex:1 0 18px; display:flex; flex-direction:column; align-items:center; font-size:.65em; color:var(--secondary-text-color); white-space:nowrap; }
+.stx .yrmonths .col { position:relative; flex:1; width:100%; display:block; }
+.stx .yrmonths .col i { position:absolute; bottom:0; left:0; right:0; min-height:2px; border-radius:3px 3px 0 0; background:var(--pc); opacity:.55; }
+.stx .yrmonths .col i.under { background:#fb8c00; opacity:.85; }
+.stx .yrmonths .col em { position:absolute; left:-1px; right:-1px; height:2px; background:var(--primary-text-color); opacity:.5; }
+.stx .nps .btn { margin-top:4px; }
+.stx .chart { margin:4px 0 8px; }
+.hmwrap { overflow-x:auto; padding:4px 2px; }
+.hmm, .hmg { display:grid; gap:2px; min-width:420px; }
+.hmm { font-size:.68em; color:var(--secondary-text-color); margin-bottom:2px; }
+.hmm span { white-space:nowrap; overflow:visible; }
+.hmg { grid-template-rows:repeat(7, auto); grid-auto-flow:column; }
+.hm { display:block; aspect-ratio:1; border-radius:2px; background:color-mix(in srgb, var(--primary-text-color) 7%, transparent); cursor:pointer; }
+.hm.pad { visibility:hidden; cursor:default; }
+.hm.fut { opacity:.4; cursor:default; }
+.hm.l1 { background:#a5d6a7; }
+.hm.l2 { background:#66bb6a; }
+.hm.l3 { background:#388e3c; }
+.hm.l4 { background:#1b5e20; }
+.hm.ab { background:color-mix(in srgb, var(--hc) 65%, transparent); }
+.hm.now { outline:2px solid var(--pc); outline-offset:-1px; }
+.hmleg { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:6px 2px 0; }
+.hmleg .hm { width:11px; height:11px; cursor:default; }
+.hmleg .hm.ab { margin-left:8px; }
+.nps { margin:4px 2px 10px; }
+.npn { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nps .btn { margin-top:4px; }
 /* ⚠️ Kalender-Konflikt · ✂️ geteilter Tag · 🔍 Notizen-Suche · 🏖️ Urlaubsplaner */
 .wizbox.conflictbox { border-color:#fb8c00; background:rgba(251,140,0,.08); }
 .cfrow { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; margin-top:6px; }
@@ -942,36 +1010,12 @@ img.phhero { position:absolute; right:14px; top:50%; transform:translateY(-50%);
 .bridges .lrow:first-child { border-top:0; }
 .vplan .hero { margin:8px 0; }
 .btn[disabled] { opacity:.45; pointer-events:none; }
-.statsel { font-size:1em; padding:6px 10px; border-radius:12px; border:1px solid var(--divider-color, rgba(127,127,127,.3)); background:var(--card-background-color, transparent); color:var(--primary-text-color); }
 .chart { margin:4px 2px 8px; }
 .chart svg { width:100%; height:150px; display:block; }
 .chart .zero { stroke:var(--divider-color, rgba(127,127,127,.4)); stroke-width:1; stroke-dasharray:4 4; vector-effect:non-scaling-stroke; }
 .chart .line { fill:none; stroke:#43a047; stroke-width:2.5; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
 .chart .area { fill:color-mix(in srgb, #43a047 14%, transparent); stroke:none; }
 .chart .dot { fill:#43a047; }
-.vbars { display:flex; align-items:flex-end; gap:3px; height:150px; margin:4px 2px 4px; overflow-x:auto; }
-.vb { flex:1 0 18px; display:flex; flex-direction:column; align-items:center; height:100%; min-width:18px; }
-.vb small { font-size:.62em; color:var(--secondary-text-color); margin-top:2px; white-space:nowrap; }
-.vbt { position:relative; flex:1; width:100%; }
-.vbf { position:absolute; bottom:0; left:12%; right:12%; background:#1e88e5; border-radius:6px 6px 2px 2px; }
-.vbf.under { background:#fb8c00; }
-.vbs { position:absolute; left:0; right:0; height:2px; background:var(--primary-text-color); opacity:.55; }
-.hbars { display:flex; flex-direction:column; gap:6px; margin:4px 2px 8px; }
-.hbar { display:grid; grid-template-columns:44px 1fr auto; align-items:center; gap:8px; font-size:.9em; }
-.hbar.sel { font-weight:700; }
-.hl { color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
-.ht { position:relative; height:12px; border-radius:6px; background:var(--secondary-background-color, rgba(127,127,127,.1)); overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; }
-.ht.two { height:16px; gap:2px; background:transparent; }
-.hf { display:block; height:100%; background:#fb8c00; border-radius:6px; }
-.ht.two .hf { height:7px; }
-.hf.u { background:#00897b; } .hf.k { background:#e53935; }
-.hv { font-variant-numeric:tabular-nums; white-space:nowrap; }
-.hv small { color:var(--secondary-text-color); }
-.recs { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:6px; margin:4px 2px 10px; }
-.rec { display:flex; gap:8px; align-items:center; background:var(--secondary-background-color, rgba(127,127,127,.06)); border:1px solid var(--divider-color, rgba(127,127,127,.25)); border-radius:14px; padding:8px 10px; min-width:0; }
-.rec .n { display:flex; flex-direction:column; min-width:0; }
-.rec small { font-size:.72em; color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.rec b { font-variant-numeric:tabular-nums; }
 .stamp { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 2px 10px; }
 .stamp .btn.main { flex:1 1 180px; min-height:48px; font-size:1.05em; justify-content:center; }
 .stamp .since { flex:1 1 100%; font-size:.85em; color:var(--secondary-text-color); }
@@ -1143,6 +1187,8 @@ class StundenzettelCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._view = "heute";
+    this._statTab = "konto";   // 📊 offener Statistik-Reiter
+    this._npAll = new Set();   // 📍 Orte/Tätigkeiten: „Alle zeigen“ aufgeklappt
     const now = new Date();
     this._month = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
     this._year = now.getFullYear();
@@ -1415,6 +1461,7 @@ class StundenzettelCard extends HTMLElement {
         <p class="small">Du kannst auch sofort loslegen: unten auf <b>Kommen</b> drücken oder den heutigen Tag eintragen. 💪</p></div>`;
     }
     if (isToday) h += this._payslipHint(cur) + this._conflictHtml();
+    h += this._warnHtml(d); // ⏰ Stempel-Wächter: „Noch da?“ – auch wenn der Stempel von gestern ist
     h += this._todayHero(d, iso);
     // ✅ „Tag abschließen“: Kommen/Gehen und Notiz-Leiste verschwinden, nur der Eintrag bleibt
     const e = d.days[iso], running = d.stamp && d.stamp.date === iso;
@@ -1440,9 +1487,62 @@ class StundenzettelCard extends HTMLElement {
       <div class="tile ${jahr ? "click" : ""}" ${jahr}><b>${this._mv(`<span class="${bal < 0 ? "vneg" : "vpos"}">${hs(bal)}</span>`, "bal")}</b><span>${ic("scale-balance")}Überstunden-Konto</span></div>
       <div class="tile ${jahr ? "click" : ""}" ${jahr}><b>${dn(s.vacation_left ?? 0)}</b><span>${ic("beach")}Resturlaub ${y}</span></div>
       <div class="tile ${jahr ? "click" : ""}" ${jahr}><b>${s.sick_days ?? 0}</b><span>${ic("emoticon-sick-outline")}Kranktage ${y}</span></div></div>`;
-    if (isToday) h += this._vacCountdown(d);
+    if (isToday) h += this._weekBar(d) + this._vacCountdown(d);
     h += this._calLine();
     return h;
+  }
+  // ⏰ Stempel-Wächter: seit (⚙️ Standard 12) Stunden eingestempelt → „Noch da?“ mit Vorschlag fürs Gehen
+  _warnInfo(d) {
+    const s = d.stamp, lim = Number(this._st.stamp_warn ?? 12);
+    if (!s || !(lim > 0) || !s.date || szMin(s.in) == null) return null;
+    const [y, m, dd] = s.date.split("-").map(Number), a = szMin(s.in);
+    const since = new Date(y, m - 1, dd, Math.floor(a / 60), a % 60);
+    const hrs = (Date.now() - since.getTime()) / 3600000;
+    if (hrs < lim) return null;
+    const p = this._plan(s.date);
+    let end = p && szMin(p[1]) > a ? szMin(p[1]) : Math.min(a + 8 * 60, 1439); // 📋 Gehen laut normalem Tag, sonst Kommen + 8 Std.
+    if (s.date === d.today) { const n = new Date(); end = Math.min(end, n.getHours() * 60 + n.getMinutes()); }
+    return { hrs, end: szHhmm(Math.max(end, a)), stamp: s };
+  }
+  _warnHtml(d) {
+    const w = this._warnInfo(d);
+    if (!w || store.get("sz_warn_ok" + this._sfx, null) === w.stamp.ts) return "";
+    const when = w.stamp.date === d.today ? "heute" : `${WD[wdOf(w.stamp.date)]} ${dm(w.stamp.date)}`;
+    return `<div class="wizbox szwarn"><b>⏰ Noch da? Du bist seit ${esc(when)} ${esc(w.stamp.in)} eingestempelt (${h2(w.hrs)} Std.).</b>
+      <p class="small" style="margin:4px 0 8px">Gehen vergessen? Trag die richtige Uhrzeit ein – der Tag wird dann ganz normal gespeichert.</p>
+      <div class="btnrow"><label class="small szwtime">Gehen um <input type="time" step="300" data-w="end" value="${w.end}" aria-label="Gehen um"></label><button class="btn small main" data-a="warnout">${ic("logout-variant")}Gehen eintragen</button><button class="btn small" data-a="warnok" data-v="${w.stamp.ts}">${ic("arm-flex-outline")}Bin noch da</button></div></div>`;
+  }
+  // 📅 Wochen-Balken: „Diese Woche 31,50 von 42,25 Std.“ (Soll = normaler Tag aus ⚙️, Feiertage ohne Eintrag zählen nicht)
+  _weekBar(d) {
+    const st = this._st, days = d.days || {}, hol = this._holidays();
+    const mon = szAddDays(d.today, 1 - wdOf(d.today));
+    let ist = 0, soll = 0;
+    for (let i = 0; i < 7; i++) {
+      const iso = szAddDays(mon, i), e = days[iso], p = this._plan(iso);
+      if (p && (e || !hol[iso])) soll += Number(szDayHours({ kind: "work", start: p[0], end: p[1] }, st).hours) || 0;
+      if (iso > d.today) continue;
+      if (iso === d.today && d.stamp && d.stamp.date === iso) { // ⏱️ läuft gerade: Uhr läuft mit
+        const n = new Date(); let a = szMin(d.stamp.in);
+        if (e?.kind === "work" && e.source === "stamp" && e.start) a = Math.min(a, szMin(e.start));
+        ist += Number(szDayHours({ kind: "work", start: szHhmm(a), end: szHhmm(Math.max(a, n.getHours() * 60 + n.getMinutes())) }, st).hours) || 0;
+      } else if (e && e.kind !== "pauschal") ist += Number(e.hours) || 0;
+    }
+    if (!(soll > 0)) return "";
+    const pct = Math.min(100, (ist / soll) * 100), done = ist + 0.004 >= soll;
+    return `<div class="szweek" title="${szT("Soll = dein normaler Tag aus ⚙️ (Mo–So)")}"><div class="szwl"><span>${ic("calendar-week")}<b>Diese Woche</b></span><span class="szwv">${h2(ist)} von ${h2(soll)} Std.${done ? " 🎉" : ""}</span></div><div class="szwt"><span class="szwf ${done ? "full" : ""}" style="width:${pct.toFixed(1)}%"></span></div></div>`;
+  }
+  // ⚖️ Arbeitszeitgesetz: mehr als 10 Std. gearbeitet oder weniger als 11 Std. Ruhe seit dem letzten Feierabend → kleiner Hinweis am Tag
+  _arbzg(iso) {
+    if (this._st.arbzg === false) return [];
+    const days = this._d.days || {}, e = days[iso], out = [];
+    if (!e || !["work", "urlaub_halb"].includes(e.kind) || !e.start) return out;
+    if (e.kind === "work" && Number(e.hours) > 10.004) out.push(`⚖️ über 10 Std. (${h2(e.hours)})`);
+    const p = days[szAddDays(iso, -1)], pe = p && ["work", "urlaub_halb"].includes(p.kind) ? szMin(p.end2 || p.end) : null;
+    if (pe != null && szMin(e.start) != null) {
+      const rest = (1440 - pe + szMin(e.start)) / 60;
+      if (rest < 11 - 0.004) out.push(`⚖️ nur ${h2(rest)} Std. Ruhe`);
+    }
+    return out;
   }
   // 🏝️ „noch 12 Arbeitstage bis Urlaub“ – zählt ab morgen nur echte Arbeitstage (ohne Wochenende/freie Tage aus dem Plan, Feiertage, Frei, Krank)
   _vacCountdown(d) {
@@ -1537,7 +1637,7 @@ class StundenzettelCard extends HTMLElement {
       if (!e) return `<div class="dayrow empty-day ${iso === d.today ? "today" : ""} ${iso > d.today ? "future" : ""}" data-a="open" data-d="${iso}"><span class="wd"><b>${WD[wd]}</b><small>${dm(iso)}</small></span><div class="n"><b>${iso > d.today ? "–" : "noch nichts eingetragen"}</b></div>${boss ? `<span class="hrs">${boss}</span>` : ""}<span class="iconbtn">${ic("plus")}</span></div>`;
       const [icon, name, color] = KIND[e.kind] || KIND.work;
       const cf = (d.conflicts || []).find((c) => c.date === iso && !(this._st.conflict_ok || []).includes(c.key));
-      const meta = [e.kind === "work" ? name : "", cf ? `⚠️ Kalender: ${cf.cal === "work" ? esc(this._st.event_title || "Arbeiten") : KIND[cf.cal]?.[1] || cf.cal}` : "", e.note ? `<button class="tag notebtn" data-a="shownote" data-d="${iso}" title="Notiz ansehen" aria-label="Notiz ansehen">${ic("note-text-outline")}</button>` : "", e.provisional ? "⏳ läuft noch" : "", e.waiting ? "📮 wartet aufs Senden" : "", SOURCE[e.source] || ""].filter(Boolean);
+      const meta = [e.kind === "work" ? name : "", cf ? `⚠️ Kalender: ${cf.cal === "work" ? esc(this._st.event_title || "Arbeiten") : KIND[cf.cal]?.[1] || cf.cal}` : "", e.note ? `<button class="tag notebtn" data-a="shownote" data-d="${iso}" title="Notiz ansehen" aria-label="Notiz ansehen">${ic("note-text-outline")}</button>` : "", ...this._arbzg(iso), e.provisional ? "⏳ läuft noch" : "", e.waiting ? "📮 wartet aufs Senden" : "", SOURCE[e.source] || ""].filter(Boolean);
       const hrs = e.kind === "pauschal" ? eur(e.amount) : e.kind === "frei" ? "0" : h2(e.hours);
       return `<div class="dayrow ${iso === d.today ? "today" : ""} ${cf ? "conflict" : ""}" data-a="open" data-d="${iso}" style="--cc:${color}"><span class="wd"><b>${WD[wd]}</b><small>${dm(iso)}</small></span><span class="kd" style="--kc:${color}">${ic(icon)}</span><div class="n"><b data-noicon>${this._dayText(e)}</b>${meta.length ? `<div class="meta">${meta.map((x) => x.startsWith("<button") ? x : `<span class="tag">${x}</span>`).join("")}</div>` : ""}${e.note && this._noteOpen === iso ? `<div class="notetext">${esc(e.note)}</div>` : ""}</div><span class="hrs">${boss}${hrs}</span></div>`;
     }).join("");
@@ -1870,9 +1970,9 @@ class StundenzettelCard extends HTMLElement {
     return h;
   }
 
-  // ---------------------------------------------------------------- 📈 Statistik (wie beim Kegelclub): ein Jahr oder alle Jahre
+  // ---------------------------------------------------------------- 📈 Statistik im Look der Einkaufsliste: Jahr-Knöpfe, Reiter-Pillen, Balken-Ranglisten
   _statView() {
-    const d = this._d, st = this._st;
+    const d = this._d;
     const all = (d.months || []).filter((m) => !m.future && m.tracked).map((m) => (m.now != null ? { ...m, paid: m.paid_today, diff: m.hours - m.paid_today, total: m.now } : m));
     const years = [...new Set(all.map((m) => m.month.slice(0, 4)))].sort();
     if (!years.length) return `<div class="empty">Noch keine Daten für eine Statistik. 📊 Trag ein paar Tage ein oder importiere deinen alten Zettel.</div>`;
@@ -1880,62 +1980,141 @@ class StundenzettelCard extends HTMLElement {
     if (sel !== "all" && !years.includes(sel)) sel = "all";
     const rows = all.filter((m) => sel === "all" || m.month.startsWith(sel));
     const days = Object.entries(d.days || {}).filter(([iso]) => iso <= d.today && (sel === "all" || iso.startsWith(sel)));
-    const sec = (icon, color, title, body) => `<div class="ghead"><span class="gdot" style="--gc:${color}">${ic(icon)}</span><span>${title}</span></div>${body}`;
-    let h = `<div class="yearnav"><select data-a="statyear" class="statsel" aria-label="Zeitraum"><option value="all" ${sel === "all" ? "selected" : ""}>Alle Jahre (${years[0]}–${years[years.length - 1]})</option>${[...years].reverse().map((y) => `<option value="${y}" ${sel === y ? "selected" : ""}>${y}</option>`).join("")}</select></div>`;
-    // ⚖️ Konto-Kurve
-    const vals = rows.map((m) => Number(m.total) || 0);
-    const W = 600, H = 170, P = 6;
-    const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1;
-    const X = (i) => P + (vals.length < 2 ? (W - 2 * P) / 2 : (i * (W - 2 * P)) / (vals.length - 1)), Y = (v) => P + ((hi - v) * (H - 2 * P)) / span;
-    const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
-    const last = vals[vals.length - 1] ?? 0, maxI = vals.indexOf(Math.max(...vals)), minI = vals.indexOf(Math.min(...vals));
-    const lbl = (m) => (sel === "all" ? `${MONTHS[Number(m.month.slice(5)) - 1].slice(0, 3)} ${m.month.slice(0, 4)}` : MONTHS[Number(m.month.slice(5)) - 1]);
-    h += sec("scale-balance", "#43a047", "Überstunden-Konto", `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Überstunden-Konto">
-      <line x1="0" x2="${W}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="zero"/>
-      <polyline points="${P},${Y(0).toFixed(1)} ${pts} ${X(vals.length - 1).toFixed(1)},${Y(0).toFixed(1)}" class="area"/>
-      <polyline points="${pts}" class="line"/>${vals.length ? `<circle cx="${X(vals.length - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="4" class="dot"/>` : ""}</svg></div>
-      <div class="tiles"><div class="tile"><b>${this._mv(`<span class="${last < 0 ? "vneg" : "vpos"}">${hs(last)}</span>`, "st-last")}</b><span>${ic("flag-checkered")}zuletzt</span></div><div class="tile"><b>${this._mv(hs(vals[maxI]), "st-max")}</b><span>${ic("arrow-up-bold")}höchster · ${esc(lbl(rows[maxI]))}</span></div><div class="tile"><b>${this._mv(hs(vals[minI]), "st-min")}</b><span>${ic("arrow-down-bold")}tiefster · ${esc(lbl(rows[minI]))}</span></div></div>`);
-    // 📊 Stunden pro Monat (bzw. pro Jahr) mit Soll-Linie
-    const groups = sel === "all"
-      ? years.map((y) => { const r = all.filter((m) => m.month.startsWith(y)); return { k: y, hours: r.reduce((a, m) => a + (Number(m.hours) || 0), 0) / (r.length || 1), soll: r.reduce((a, m) => a + (Number(m.paid) || 0), 0) / (r.length || 1) }; })
-      : rows.map((m) => ({ k: MONTHS[Number(m.month.slice(5)) - 1].slice(0, 3), hours: Number(m.hours) || 0, soll: Number(m.paid) || 0 }));
-    const gmax = Math.max(1, ...groups.map((g) => Math.max(g.hours, g.soll)));
-    h += sec("chart-bar", "#1e88e5", sel === "all" ? "Stunden pro Monat (Schnitt je Jahr)" : "Stunden pro Monat", `<div class="vbars">${groups.map((g) => `<div class="vb" title="${esc(g.k)}: ${h2(g.hours)} Std. · Soll ${h2(g.soll)}"><div class="vbt"><div class="vbf ${g.hours + 0.004 < g.soll ? "under" : ""}" style="height:${((g.hours / gmax) * 100).toFixed(1)}%"></div><div class="vbs" style="bottom:${((g.soll / gmax) * 100).toFixed(1)}%"></div></div><small>${esc(g.k)}</small></div>`).join("")}</div>
-      <p class="small">Balken = gearbeitet (inkl. Urlaub, Krank, Feiertag) · Strich = Soll${sel === "all" ? " · pro Jahr der Schnitt eines Monats" : ""}.</p>`);
-    // 📅 Wochentage
-    const wd = Array.from({ length: 8 }, () => ({ n: 0, h: 0, ends: {} }));
-    for (const [iso, e] of days) {
-      if (e.kind !== "work" || !(Number(e.hours) > 0)) continue;
-      const w = wd[wdOf(iso)]; w.n++; w.h += Number(e.hours) || 0;
-      const fe = e.end2 || e.end; // ✂️ geteilter Tag: Feierabend = Ende vom zweiten Block
-      if (fe) w.ends[fe] = (w.ends[fe] || 0) + 1;
+    // 📊 Balken-Rangliste wie in der Einkaufsliste: Name (+ kleine Zeile drunter) · Balken · Zahl
+    const bar = (list) => { const max = Math.max(0.0001, ...list.map((x) => x[1])); return list.map(([nm, n, shown, sub, cls]) => `<div class="yrrow ${cls || ""}"><span class="nm">${nm}${sub ? `<small class="sub">${sub}</small>` : ""}</span><span class="bar"><i style="width:${Math.max(0, Math.round((n / max) * 100))}%"></i></span><span class="n">${shown}</span></div>`).join(""); };
+    const hint = (t) => `<p class="hint">${t}</p>`;
+    const TABS = [["konto", "scale-balance", "Konto"], ["monate", "chart-bar", "Monate"], ["kacheln", "view-grid-outline", "Kacheln"], ["wochentage", "calendar-week", "Wochentage"], ["orte", "map-marker-multiple-outline", "Orte"], ["urlaub", "beach", "Urlaub & Krank"], ["rekorde", "trophy-outline", "Rekorde"]];
+    const tab = TABS.some(([k]) => k === this._statTab) ? this._statTab : "konto";
+    // 📅 Jahr als Ausklappliste („Alle Jahre“ ganz oben) – bei vielen Jahren viel ruhiger als lauter Knöpfe
+    const chips = `<div class="yrsel"><select data-a="statyear" class="statsel" aria-label="Zeitraum"><option value="all" ${sel === "all" ? "selected" : ""}>Alle Jahre (${years[0]}–${years[years.length - 1]})</option>${[...years].reverse().map((y) => `<option value="${y}" ${sel === y ? "selected" : ""}>${y}</option>`).join("")}</select></div>`;
+    const pills = `<div class="sttabs">${TABS.map(([k, i, t]) => `<button class="tab ${tab === k ? "active" : ""}" data-a="sttab" data-v="${k}">${ic(i)}${t}</button>`).join("")}</div>`;
+    let body = "";
+    if (tab === "konto") { // ⚖️ Konto-Kurve + drei große Zahlen
+      const vals = rows.map((m) => Number(m.total) || 0);
+      const W = 600, H = 170, P = 6;
+      const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1;
+      const X = (i) => P + (vals.length < 2 ? (W - 2 * P) / 2 : (i * (W - 2 * P)) / (vals.length - 1)), Y = (v) => P + ((hi - v) * (H - 2 * P)) / span;
+      const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+      const last = vals[vals.length - 1] ?? 0, maxI = vals.indexOf(Math.max(...vals)), minI = vals.indexOf(Math.min(...vals));
+      const lbl = (m) => (sel === "all" ? `${MONTHS[Number(m.month.slice(5)) - 1].slice(0, 3)} ${m.month.slice(0, 4)}` : MONTHS[Number(m.month.slice(5)) - 1]);
+      body = `<h4>⚖️ Überstunden-Konto</h4><div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Überstunden-Konto">
+        <line x1="0" x2="${W}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="zero"/>
+        <polyline points="${P},${Y(0).toFixed(1)} ${pts} ${X(vals.length - 1).toFixed(1)},${Y(0).toFixed(1)}" class="area"/>
+        <polyline points="${pts}" class="line"/>${vals.length ? `<circle cx="${X(vals.length - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="4" class="dot"/>` : ""}</svg></div>
+        <div class="yrtop"><div class="yrbig"><b>${this._mv(`<span class="${last < 0 ? "vneg" : "vpos"}">${hs(last)}</span>`, "st-last")}</b><small>🏁 zuletzt</small></div><div class="yrbig"><b>${this._mv(hs(vals[maxI]), "st-max")}</b><small>⬆️ höchster · ${esc(lbl(rows[maxI]))}</small></div><div class="yrbig"><b>${this._mv(hs(vals[minI]), "st-min")}</b><small>⬇️ tiefster · ${esc(lbl(rows[minI]))}</small></div></div>`;
     }
-    const wmax = Math.max(1, ...wd.map((w) => (w.n ? w.h / w.n : 0)));
-    const wrows = [1, 2, 3, 4, 5, 6, 7].filter((i) => wd[i].n).map((i) => { const w = wd[i], avg = w.h / w.n, end = Object.entries(w.ends).sort((a, b) => b[1] - a[1])[0]?.[0]; return `<div class="hbar"><span class="hl">${WD[i]}</span><span class="ht"><span class="hf" style="width:${((avg / wmax) * 100).toFixed(1)}%"></span></span><span class="hv">${h2(avg)} Std.<small>${end ? ` · meist bis ${esc(end)}` : ""} · ${w.n}×</small></span></div>`; }).join("");
-    h += sec("calendar-week", "#fb8c00", "Wochentage", wrows ? `<div class="hbars">${wrows}</div><p class="small">Schnitt der gearbeiteten Stunden je Wochentag (ohne Pause) und die häufigste Feierabend-Zeit.</p>` : `<p class="small">Noch keine Arbeitstage.</p>`);
-    // 🏖️ Urlaub & Krank pro Jahr
-    const yu = years.map((y) => { const r = all.filter((m) => m.month.startsWith(y)); return { y, u: r.reduce((a, m) => a + (m.urlaub || 0), 0), k: r.reduce((a, m) => a + (m.krank || 0), 0) }; });
-    const umax = Math.max(1, ...yu.map((x) => Math.max(x.u, x.k)));
-    h += sec("beach", "#00897b", "Urlaub & Krank pro Jahr", `<div class="hbars">${[...yu].reverse().map((x) => `<div class="hbar ${sel === x.y ? "sel" : ""}"><span class="hl">${x.y}</span><span class="ht two"><span class="hf u" style="width:${((x.u / umax) * 100).toFixed(1)}%"></span><span class="hf k" style="width:${((x.k / umax) * 100).toFixed(1)}%"></span></span><span class="hv">🏖️ ${dn(x.u)} · 🤒 ${x.k}</span></div>`).join("")}</div><p class="small">Oberer Balken = Urlaubstage, unterer = Kranktage.</p>`);
-    // 🏆 Rekorde
-    const work = days.filter(([, e]) => e.kind === "work" && Number(e.hours) > 0);
-    const best = (arr, f, cmp) => arr.reduce((b, x) => (b == null || cmp(f(x), f(b)) ? x : b), null);
-    const longD = best(work, ([, e]) => Number(e.hours), (a, b) => a > b);
-    const early = best(work.filter(([, e]) => e.start), ([, e]) => szMin(e.start), (a, b) => a < b);
-    const late = best(work.filter(([, e]) => e.end), ([, e]) => szMin(e.end2 || e.end), (a, b) => a > b);
-    const done = rows.filter((m) => m.now == null);
-    const bm = best(done, (m) => m.diff + (m.adjust || 0), (a, b) => a > b), wm = best(done, (m) => m.diff + (m.adjust || 0), (a, b) => a < b);
-    const day = (x) => `${WD[wdOf(x[0])]} ${dm(x[0])}${x[0].slice(0, 4)}`;
-    const rec = [
-      longD && ["timer-sand-full", "Längster Tag", `${h2(longD[1].hours)} Std.`, `${day(longD)} · ${this._times(longD[1])}`],
-      early && ["weather-sunset-up", "Frühester Start", `${esc(early[1].start)} Uhr`, day(early)],
-      late && ["weather-night", "Spätester Feierabend", `${esc(late[1].end2 || late[1].end)} Uhr`, day(late)],
-      bm && ["trophy-outline", "Bester Monat", hs(bm.diff + (bm.adjust || 0)), monthName(bm.month)],
-      wm && ["emoticon-sad-outline", "Schwächster Monat", hs(wm.diff + (wm.adjust || 0)), monthName(wm.month)],
-      ["sigma", "Stunden gesamt", `${h2(rows.reduce((a, m) => a + (Number(m.hours) || 0), 0))} Std.`, `${rows.length} Monate`],
-    ].filter(Boolean);
-    h += sec("trophy-outline", "#8e24aa", "Rekorde", `<div class="recs">${rec.map(([i, t, v, sub]) => `<div class="rec"><span class="kd" style="--kc:#8e24aa">${ic(i)}</span><div class="n"><small>${t}</small><b>${v}</b><small>${sub}</small></div></div>`).join("")}</div>`);
-    return h;
+    if (tab === "monate") { // 📊 Stunden pro Monat (bzw. Schnitt je Jahr) mit Soll-Strich
+      const groups = sel === "all"
+        ? years.map((y) => { const r = all.filter((m) => m.month.startsWith(y)); return { k: y, hours: r.reduce((a, m) => a + (Number(m.hours) || 0), 0) / (r.length || 1), soll: r.reduce((a, m) => a + (Number(m.paid) || 0), 0) / (r.length || 1) }; })
+        : rows.map((m) => ({ k: MONTHS[Number(m.month.slice(5)) - 1].slice(0, 3), hours: Number(m.hours) || 0, soll: Number(m.paid) || 0 }));
+      const gmax = Math.max(1, ...groups.map((g) => Math.max(g.hours, g.soll)));
+      body = `<h4>📊 ${sel === "all" ? "Stunden pro Monat (Schnitt je Jahr)" : "Stunden pro Monat"}</h4><div class="yrmonths">${groups.map((g) => `<span class="vb" title="${esc(g.k)}: ${h2(g.hours)} Std. · Soll ${h2(g.soll)}"><b class="col"><i class="${g.hours + 0.004 < g.soll ? "under" : ""}" style="height:${((g.hours / gmax) * 100).toFixed(1)}%"></i><em style="bottom:${((g.soll / gmax) * 100).toFixed(1)}%"></em></b>${esc(g.k)}</span>`).join("")}</div>
+        ${bar([...groups].reverse().map((g) => [esc(g.k), g.hours, `${h2(g.hours)} Std.`, `Soll ${h2(g.soll)}`, g.hours + 0.004 < g.soll ? "under" : ""]))}
+        ${hint(`Gearbeitet inkl. Urlaub, Krank, Feiertag · Strich = Soll · orange = unter Soll${sel === "all" ? " · pro Jahr der Schnitt eines Monats" : ""}.`)}`;
+    }
+    if (tab === "kacheln") { // 🟩 Jahres-Kacheln: jeder Tag ein Kästchen – je dunkler, desto länger gearbeitet
+      const hy = sel === "all" ? d.today.slice(0, 4) : sel;
+      body = `<h4>🟩 Jahres-Kacheln ${hy}</h4>${this._heatmap(hy)}`;
+    }
+    if (tab === "wochentage") { // 📅 Wochentage: Schnitt + häufigster Feierabend
+      const wd = Array.from({ length: 8 }, () => ({ n: 0, h: 0, ends: {} }));
+      for (const [iso, e] of days) {
+        if (e.kind !== "work" || !(Number(e.hours) > 0)) continue;
+        const w = wd[wdOf(iso)]; w.n++; w.h += Number(e.hours) || 0;
+        const fe = e.end2 || e.end; // ✂️ geteilter Tag: Feierabend = Ende vom zweiten Block
+        if (fe) w.ends[fe] = (w.ends[fe] || 0) + 1;
+      }
+      const wl = [1, 2, 3, 4, 5, 6, 7].filter((i) => wd[i].n).map((i) => { const w = wd[i], avg = w.h / w.n, end = Object.entries(w.ends).sort((a, b) => b[1] - a[1])[0]?.[0]; return [WD[i], avg, `${h2(avg)} Std.`, `${end ? `meist bis ${esc(end)} · ` : ""}${w.n}×`]; });
+      body = wl.length ? `<h4>📅 Wochentage</h4>${bar(wl)}${hint("Schnitt der gearbeiteten Stunden je Wochentag (ohne Pause) und die häufigste Feierabend-Zeit.")}` : hint("Noch keine Arbeitstage.");
+    }
+    if (tab === "orte") body = this._placeStats(); // 📍 Orte & Tätigkeiten: diesen Monat, dieses Jahr, insgesamt (aus den Notizen „Ort - Tätigkeit“)
+    if (tab === "urlaub") { // 🏖️ Urlaub & Krank pro Jahr
+      const yu = years.map((y) => { const r = all.filter((m) => m.month.startsWith(y)); return { y, u: r.reduce((a, m) => a + (m.urlaub || 0), 0), k: r.reduce((a, m) => a + (m.krank || 0), 0) }; }).reverse();
+      const umax = Math.max(1, ...yu.map((x) => Math.max(x.u, x.k)));
+      const one = (f, unit) => yu.map((x) => `<div class="yrrow ${sel === x.y ? "sel" : ""}"><span class="nm">${x.y}</span><span class="bar"><i style="width:${Math.round((f(x) / umax) * 100)}%"></i></span><span class="n">${unit(f(x))}</span></div>`).join("");
+      body = `<h4>🏖️ Urlaub pro Jahr</h4>${one((x) => x.u, (v) => `${dn(v)} Tage`)}<h4>🤒 Krank pro Jahr</h4>${one((x) => x.k, (v) => `${v} Tage`)}`;
+    }
+    if (tab === "rekorde") { // 🏆 Rekorde als große Kacheln
+      const work = days.filter(([, e]) => e.kind === "work" && Number(e.hours) > 0);
+      const best = (arr, f, cmp) => arr.reduce((b, x) => (b == null || cmp(f(x), f(b)) ? x : b), null);
+      const longD = best(work, ([, e]) => Number(e.hours), (a, b) => a > b);
+      const early = best(work.filter(([, e]) => e.start), ([, e]) => szMin(e.start), (a, b) => a < b);
+      const late = best(work.filter(([, e]) => e.end), ([, e]) => szMin(e.end2 || e.end), (a, b) => a > b);
+      const done = rows.filter((m) => m.now == null);
+      const bm = best(done, (m) => m.diff + (m.adjust || 0), (a, b) => a > b), wm = best(done, (m) => m.diff + (m.adjust || 0), (a, b) => a < b);
+      const day = (x) => `${WD[wdOf(x[0])]} ${dm(x[0])}${x[0].slice(0, 4)}`;
+      const rec = [
+        longD && ["⏳", "Längster Tag", `${h2(longD[1].hours)} Std.`, `${day(longD)} · ${this._times(longD[1])}`],
+        early && ["🌅", "Frühester Start", `${esc(early[1].start)} Uhr`, day(early)],
+        late && ["🌙", "Spätester Feierabend", `${esc(late[1].end2 || late[1].end)} Uhr`, day(late)],
+        bm && ["🥇", "Bester Monat", hs(bm.diff + (bm.adjust || 0)), monthName(bm.month)],
+        wm && ["🐌", "Schwächster Monat", hs(wm.diff + (wm.adjust || 0)), monthName(wm.month)],
+        ["∑", "Stunden gesamt", `${h2(rows.reduce((a, m) => a + (Number(m.hours) || 0), 0))} Std.`, `${rows.length} Monate`],
+      ].filter(Boolean);
+      body = `<h4>🏆 Rekorde</h4><div class="yrtop recs">${rec.map(([e, t, v, sub]) => `<div class="yrbig rec"><small>${e} ${t}</small><b>${v}</b><small>${sub}</small></div>`).join("")}</div>`;
+    }
+    const span = sel === "all" ? `Alle Jahre (${years[0]}–${years[years.length - 1]})` : sel;
+    return `<div class="stx">${chips}${pills}<div class="stbody">${body}</div>${tab === "orte" || tab === "kacheln" ? "" : hint(`📅 Zeitraum: ${span}`)}</div>`;
+  }
+
+  // 🟩 Jahres-Kacheln (wie bei GitHub): 7 Zeilen (Mo–So) × Wochen, Farbe = Stunden bzw. Art des Tages, antippen = zum Tag
+  _heatmap(y) {
+    const d = this._d, days = d.days || {}, first = `${y}-01-01`, last = `${y}-12-31`;
+    const start = szAddDays(first, 1 - wdOf(first));
+    let cells = "", n = 0, work = 0, long = 0;
+    const mcol = {};
+    for (let iso = start; iso <= last; iso = szAddDays(iso, 1), n++) {
+      if (iso < first) { cells += `<span class="hm pad"></span>`; continue; }
+      if (iso.slice(8) === "01") mcol[iso.slice(5, 7)] = Math.floor(n / 7) + 1;
+      const e = days[iso], fut = iso > d.today;
+      let cls = "hm", sty = "", tip = `${WD[wdOf(iso)]} ${dm(iso)}${y}`;
+      if (e && e.kind === "work") {
+        const hr = Number(e.hours) || 0;
+        cls += ` l${hr <= 0 ? 0 : hr < 6 ? 1 : hr < 8 ? 2 : hr < 9.5 ? 3 : 4}`;
+        tip += ` · ${h2(hr)} Std.`;
+        if (hr > 0) work++;
+        if (hr >= 9.5) long++;
+      } else if (e) {
+        const k = KIND[e.kind] || KIND.work;
+        cls += " ab"; sty = ` style="--hc:${SZ_HMC[e.kind] || k[2]}"`; tip += ` · ${szT(k[1])}`;
+      } else if (fut) cls += " fut";
+      if (iso === d.today) cls += " now";
+      cells += `<span class="${cls}"${sty} data-a="goday" data-d="${iso}" title="${esc(tip)}"></span>`;
+    }
+    const cols = Math.ceil(n / 7);
+    const months = Object.entries(mcol).map(([m, c]) => `<span style="grid-row:1;grid-column:${c}">${esc(MONTHS[Number(m) - 1].slice(0, 3))}</span>`).join("");
+    return `<div class="hmwrap"><div class="hmm" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${months}</div><div class="hmg" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cells}</div></div>
+      <div class="hmleg hint"><span>weniger</span>${[1, 2, 3, 4].map((l) => `<span class="hm l${l}"></span>`).join("")}<span>mehr</span><span class="hm ab" style="--hc:${SZ_HMC.urlaub}"></span><span>Urlaub</span><span class="hm ab" style="--hc:${SZ_HMC.krank}"></span><span>Krank</span><span class="hm ab" style="--hc:${SZ_HMC.feiertag}"></span><span>Feiertag</span></div>
+      <p class="hint">${work} Arbeitstage${long ? ` · ${long}× 9,5 Std. und mehr` : ""}. Kästchen antippen = zum Tag springen.</p>`;
+  }
+  // 📍 Orte & Tätigkeiten zählen: jede Zeile zählt (2× Lünen am Tag = 2×), jede Tätigkeit genauso. Zeilen „Ort - Tätigkeit, Tätigkeit“; steht ein bekannter Ort allein in einer Zeile, zählt er auch
+  _placeStats() {
+    const d = this._d, ym = d.today.slice(0, 7), yy = d.today.slice(0, 4), ph = String(this._ph() || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
+    const list = Object.entries(d.days || {}).filter(([iso, e]) => iso <= d.today && e.note && ["work", "urlaub_halb"].includes(e.kind));
+    const split = (t) => t.split(/\s*[,;+]\s*|\s+und\s+/).map((x) => x.trim()).filter((x) => x && x.length <= 40);
+    const known = new Set();
+    for (const [, e] of list) for (const line of String(e.note).split("\n")) { const m = line.trim().match(/^(.+?)\s+[-–]\s*(.*)$/); if (m && m[1].trim().length <= 40) known.add(m[1].trim().toLowerCase()); }
+    const pl = new Map(), ac = new Map();
+    const bump = (map, name, iso) => { const k = name.toLowerCase(); if (ph.includes(k)) return; const r = map.get(k) || { name, m: 0, y: 0, a: 0 }; r.a++; if (iso.startsWith(yy)) r.y++; if (iso.startsWith(ym)) r.m++; map.set(k, r); };
+    for (const [iso, e] of list) {
+      for (const raw of String(e.note).split("\n")) {
+        const line = raw.trim(), m = line.match(/^(.+?)\s+[-–]\s*(.*)$/);
+        if (m && m[1].trim().length <= 40) { bump(pl, m[1].trim(), iso); split(m[2]).forEach((t) => bump(ac, t, iso)); }
+        else if (line && known.has(line.toLowerCase())) bump(pl, line, iso);
+      }
+    }
+    if (!pl.size && !ac.size) return `<p class="hint">Noch keine Orte gefunden. 📝 Schreib in die Notiz „Ort - Tätigkeit“ (z. B. „Lünen - Schalung“) oder nimm die Notiz-Leiste unter Heute – dann zählt die Karte hier mit.</p>`;
+    const mn = MONTHS[Number(ym.slice(5)) - 1].slice(0, 3), MAXR = 10;
+    // 📊 Rangliste wie in der Einkaufsliste: Balken = insgesamt, rechts Monat · Jahr · Alle nebeneinander
+    const tab = (map, key, emo, label) => {
+      if (!map.size) return "";
+      const rows = [...map.values()].sort((a, b) => b.a - a.a || b.y - a.y || b.m - a.m || a.name.localeCompare(b.name, "de"));
+      const all = this._npAll.has(key), shown = all ? rows : rows.slice(0, MAXR), c = (v) => (v ? `${v}×` : "–"), max = Math.max(1, rows[0].a);
+      return `<div class="nps"><h4>${emo} ${label}</h4><div class="yrrow nph"><span class="nm"></span><span class="grow"></span><span class="n3"><span>${esc(mn)}</span><span>${yy}</span><span>Alle</span></span></div>
+        ${shown.map((r) => `<div class="yrrow"><span class="nm npn" translate="no">${esc(r.name)}</span><span class="bar"><i style="width:${Math.round((r.a / max) * 100)}%"></i></span><span class="n3"><span>${c(r.m)}</span><span>${c(r.y)}</span><span><b>${c(r.a)}</b></span></span></div>`).join("")}
+        ${rows.length > MAXR ? `<button class="btn small" data-a="npall" data-v="${key}">${ic(all ? "chevron-up" : "chevron-down")}${all ? "Weniger zeigen" : `Alle ${rows.length} zeigen`}</button>` : ""}</div>`;
+    };
+    return tab(pl, "pl", "📍", "Orte") + tab(ac, "ac", "🛠️", "Tätigkeiten") + `<p class="hint">Jeder Eintrag zählt: Warst du an einem Tag zweimal in Lünen, zählt das zweimal. Die Karte liest deine Notizen („Ort - Tätigkeit“).</p>`;
   }
 
   // ---------------------------------------------------------------- 🔒 PIN (Zahlenfeld wie bei der Einkaufsliste)
@@ -2040,6 +2219,7 @@ class StundenzettelCard extends HTMLElement {
         ${(st.paid_periods || []).map((p, i) => `<div class="item"><span class="kd" style="--kc:#9e9e9e">${ic("calendar-start")}</span><div class="n"><b>ab ${monthName(p.from)}</b><div class="meta"><span class="tag">${h2(p.hours)} Std. pro Monat</span><span class="tag">alte Schreibweise</span></div></div><button class="iconbtn" data-a="deloldperiod" data-v="${i}" title="Löschen">${ic("delete-outline")}</button></div>`).join("")}
         ${!(st.paid_until || []).length && !(st.paid_periods || []).length ? `<p class="small">Keine – es gilt immer das Soll oben.</p>` : ""}
         ${this._addPeriod ? `<form class="edit" data-form="period"><div class="f"><label>Bis einschließlich<input type="month" name="until" required></label><label>Stunden pro Monat<input name="hours" inputmode="decimal" required placeholder="160"></label></div><div class="btnrow end"><button type="button" class="btn" data-a="addperiod">Abbrechen</button><button class="btn main" type="submit">${ic("check")}Speichern</button></div></form>` : ""}
+        ${this._sw("arbzg", "scale-balance", "Arbeitszeitgesetz-Hinweise", "⚖️ bei mehr als 10 Std. am Tag oder weniger als 11 Std. Ruhe", st.arbzg !== false, "⚖️ Laut Arbeitszeitgesetz sind höchstens <b>10 Std.</b> am Tag erlaubt und zwischen Feierabend und nächstem Arbeitsbeginn <b>11 Std. Ruhe</b>. Die Karte zeigt dann am Tag einen kleinen Hinweis – sie ändert nichts und rechnet ganz normal weiter. Ausnahmen (z. B. Notfälle, Tarifvertrag) kennt sie nicht.")}
         ${this._sw("payslip_hint", "bell-ring-outline", "An die Lohnabrechnung erinnern", "am Monatsanfang unter Heute: „Ü.-Alt eintragen“", st.payslip_hint !== false, "💶 Die Zahl vom Chef trägst du unter <b>Monat → Lohnabrechnung / Korrektur</b> als <b>Ü.-Alt</b> ein.")}
         ${this._num("start_balance", "piggy-bank-outline", "Überstunden, bevor es losging", st.start_balance, "Std.", "💡 Tipp: Unter <b>📥 Import</b> → <b>„Konto stellen“</b> kannst du sagen „Ende Oktober stand das Konto bei 32“ – die Karte rechnet die Korrektur selbst aus.")}` },
       pause: { icon: "coffee-outline", color: "#6d4c41", title: "Pausen-Regeln", info: (st.pause_rules || []).map((r) => (st.pause_by === "ende" ? `nach ${szClock(r.from)} → ${h2(r.pause)}` : `ab ${h2(r.from).replace(",00", "")} Std. → ${h2(r.pause)}`)).join(" · ") || "keine Pause", html: () => `
@@ -2080,6 +2260,8 @@ class StundenzettelCard extends HTMLElement {
         ${this._ih("szone", "💡 Eine Zone legst du in Home Assistant an: <b>Einstellungen → Bereiche, Labels & Zonen → Zonen</b>. Die HA-App auf dem Handy braucht Standort-Zugriff.")}
         <div class="switch"><span>${ic("map-marker-outline")}Ort vom Handy${this._ib("splace")}</span>${this._entSel("place_sensor", "sensor", st.place_sensor, "– aus –", (e) => e.endsWith("_geocoded_location") || this._hass.states[e]?.attributes?.locality !== undefined)}</div>
         ${this._ih("splace", "📍 Für die Notiz: Der Ort, an dem du gerade bist (z. B. Lünen), steht im Schnellwähler ganz vorne und ist schon vorgewählt. Gleich daneben steht 🕘 der Ort, an dem du davor warst.", "Wähle den Sensor <b>„… Geocoded location“</b> deines Handys – den legt die HA-App an (in der App: Einstellungen → Companion App → Sensoren verwalten → „Geocodierter Standort“ an). Der Ort ist so frisch, wie die App ihn schickt.")}
+        <div class="ghead"><span class="gdot" style="--gc:#fb8c00">${ic("timer-alert-outline")}</span><span>Stempel-Wächter</span></div>
+        ${this._num("stamp_warn", "timer-alert-outline", "„Noch da?“ fragen nach", st.stamp_warn ?? 12, "Std.", ["⏰ Bist du länger eingestempelt, fragt die Karte unter <b>Heute</b>: „Noch da?“ – mit der Uhrzeit aus deinem normalen Tag als Vorschlag fürs Gehen. <b>0</b> = aus.", "🤖 Für Automationen gibt es <b>binary_sensor.stundenzettel_stempel_vergessen</b> (an = zu lange eingestempelt)."])}
         <div class="switch"><span>${ic("rounded-corner")}Zeiten runden</span><span class="seg">${[[0, "nicht"], [5, "5 Min."], [15, "15 Min."]].map(([v, t]) => `<button class="${Number(st.round) === v ? "on" : ""}" data-a="round" data-v="${v}">${t}</button>`).join("")}</span></div>` },
       notes: { icon: "note-text-outline", color: "#1e88e5", title: "Notizen", info: st.note_ph_on === false ? "Platzhalter bleibt stehen" : `„${st.note_ph ?? "Baustelle"}“ wird ersetzt`, html: () => `
         <p class="small">📝 Unter <b>Heute</b> steht an Arbeitstagen die <b>Notiz-Leiste</b>: ein Tipp auf einen Ort oder eine Tätigkeit – schon steht es in der Notiz. Die Knöpfe lernt die Karte aus deinen alten Notizen („Ort - Tätigkeit“).</p>
@@ -2113,6 +2295,8 @@ class StundenzettelCard extends HTMLElement {
         ${d.app_url ? `<div class="ghead"><span class="gdot" style="--gc:#3949ab">${ic("web")}</span><span>Deine Adresse für die App</span>${this._ib("appmore")}</div>${this._ih("appmore", "Unten in der App: <b>„👆 Fingerabdruck-Sperre“</b>. <b>Abmelden</b> meldet nur das Handy ab – in Home Assistant bleibt alles. Es braucht eine <b>https</b>-Adresse (z. B. Nabu Casa).")}<input id="appUrl" readonly value="${esc(d.app_url)}" translate="no"><div class="btnrow"><button class="btn main" data-a="appcopy">${ic("content-copy")}Kopieren</button></div>`
         : `<p class="small">⚠️ Home Assistant kennt keine https-Adresse für unterwegs. Mit <b>Nabu Casa</b> oder einer eigenen https-Adresse klappt es. Zu Hause geht auch: <code>${esc(location.origin)}/stundenzettel/app/</code></p>`}` },
       pin: { icon: d.pin ? "lock-outline" : "lock-open-variant-outline", color: "#f4511e", title: "Schutz", info: d.pin ? (st.lock_all ? "PIN für die ganze Karte" : "PIN fürs Zahnrad") : "keine PIN", html: () => this._pinSetHtml() },
+      check: { icon: "check-decagram-outline", color: "#43a047", title: "Alles ok?", info: (() => { const n = this._checks().length; return n ? `${n} ${n === 1 ? "Sache" : "Sachen"} gefunden` : "prüfen"; })(), html: () => this._checkHtml() },
+      stats: { icon: "chart-donut", color: "#00897b", title: "Ressourcen", info: "Speicher & Umfang", html: () => this._statsHtml() },
       errors: { icon: "bug-outline", color: "#e53935", title: "Fehler-Protokoll", info: (d.errors || []).length ? `${d.errors.length} Meldungen` : "keine Fehler 🎉", html: () => `${(d.errors || []).map((e) => `<p class="small"><b>${new Date(e.ts).toLocaleString("de-DE")}</b> ${esc(e.text)}</p>`).join("") || `<p class="small">Alles ruhig. 🎉</p>`}${(d.errors || []).length ? `<div class="btnrow"><button class="btn small" data-a="errclear">${ic("broom")}Leeren</button></div>` : ""}` },
       privacy: { icon: "shield-lock-outline", color: "#455a64", title: "Datenschutz", info: "alles lokal", html: () => `<p class="small">🔒 Deine Arbeitszeiten bleiben in <b>deinem</b> Home Assistant. Keine Cloud, kein Tracking. Nur wenn du einen Kalender verbindest, liest bzw. schreibt Home Assistant dort – so wie bei jedem anderen Termin auch. In der Offline-App liegt zusätzlich eine Kopie im Handy, bis du dich abmeldest.</p>` },
       factory: { icon: "nuke", color: "#b71c1c", title: "Werkseinstellungen", info: admin ? "alles zurücksetzen" : "nur Admins", html: () => admin ? `<p><b>💣 Werkseinstellungen</b><br>Löscht <b>alle Tage</b>, Korrekturen und Einstellungen. Der Kalender selbst bleibt, wie er ist. <b>Das geht nicht rückgängig</b> – vorher unter „Import &amp; Sicherung“ → „Sicherung speichern“.</p><div class="btnrow"><button class="btn danger" data-a="factory">${ic("nuke")}Alles löschen</button></div>` : `<p class="small">Nur für Admins.</p>` },
@@ -2123,12 +2307,53 @@ class StundenzettelCard extends HTMLElement {
   _sheetPage() { const x = this._sheets()[this._sheet]; return x ? { icon: x.icon, color: x.color, title: x.title, html: x.html() } : null; }
   _setView() {
     const sh = this._sheets();
-    const cats = [["⏱", "Arbeitszeit", ["work", "pause", "plan", "absence", "notes"]], ["📅", "Kalender & Stempeln", ["cal", "stamp"]], ["💾", "Daten", ["imp", "log", "factory"]], ["👁", "Ansicht", ["view", "mascot", "calm", ...(this._app ? ["theme"] : [])]], ["📱", "App & Info", ["app", "pin", "errors", "privacy", "news", "credits"]]];
+    const cats = [["⏱", "Arbeitszeit", ["work", "pause", "plan", "absence", "notes"]], ["📅", "Kalender & Stempeln", ["cal", "stamp"]], ["💾", "Daten", ["imp", "log", "factory"]], ["🩺", "Gesundheit", ["check", "errors", "stats"]], ["👁", "Ansicht", ["view", "mascot", "calm", ...(this._app ? ["theme"] : [])]], ["📱", "App & Info", ["app", "pin", "privacy", "news", "credits"]]];
+    // 🔢 Zählzeile wie in der Einkaufsliste: Gruppen mit Ein/Aus-Sachen zeigen „3 Einstellungen · 1 an“, die anderen ihre Namen
+    const st = this._st, isOn = { cal: !!st.calendar, stamp: !!(st.stamp_person && st.stamp_zone), log: st.log_on !== false, mascot: !!st.mascot, calm: !!store.get(CALMKEY, false), pin: !!this._d.pin };
     return `<div class="sethead">${ic("cog-outline")}<span>Einstellungen</span></div>` + cats.map(([emo, title, keys]) => {
       const open = this._setOpen === title;
+      const ons = keys.filter((k) => k in isOn);
+      const sum = ons.length ? `${keys.length} Einstellungen · ${ons.filter((k) => isOn[k]).length} an` : keys.map((k) => `<span>${sh[k].title}</span>`).join(", "); // einzeln, damit jedes Wort übersetzt wird (wie in der Einkaufsliste)
       const rows = open ? keys.map((k) => `<button class="lrow" data-a="sheet" data-v="${k}"><span class="ic" style="--ic:${sh[k].color}">${ic(sh[k].icon)}</span><span class="grow"><b>${sh[k].title}</b><small>${esc(sh[k].info)}</small></span>${ic("chevron-right")}</button>`).join("") : "";
-      return `<div class="lgbox"><button class="lgroup" data-a="setgrp" data-v="${esc(title)}" aria-expanded="${open}"><span class="gem">${emo}</span><span class="grow"><b>${title}</b><small>${keys.map((k) => sh[k].title).join(", ")}</small></span>${ic(open ? "chevron-up" : "chevron-down")}</button>${rows}</div>`;
+      return `<div class="lgbox"><button class="lgroup" data-a="setgrp" data-v="${esc(title)}" aria-expanded="${open}"><span class="gem">${emo}</span><span class="grow"><b>${title}</b><small>${sum}</small></span>${ic(open ? "chevron-up" : "chevron-down")}</button>${rows}</div>`;
     }).join("");
+  }
+  // 🩺 Alles ok? – sucht nach Dingen, die nicht zusammenpassen (wie bei Einkaufsliste und Fixkosten), jeder Fund mit „so reparierst du's“
+  _checks() {
+    const d = this._d, st = this._st, out = [], states = this._hass?.states || {};
+    const go = (k, t) => `<button class="btn small" data-a="sheet" data-v="${k}">${ic("wrench-outline")}${t}</button>`;
+    for (const [k, nm, sheet] of [["calendar", "Kalender", "cal"], ["holiday_calendar", "Feiertags-Kalender", "cal"], ["stamp_person", "Person fürs Stempeln", "stamp"], ["stamp_zone", "Zone fürs Stempeln", "stamp"], ["place_sensor", "Ort vom Handy", "stamp"]]) {
+      if (st[k] && this._hass?.states && !states[st[k]]) out.push({ t: `${nm} „${st[k]}“ gibt es nicht (mehr)`, fix: "Umbenannt oder gelöscht? Neu auswählen oder auf „– aus –“ stellen.", act: go(sheet, "Hinschauen") });
+    }
+    if (d.cal?.error) out.push({ t: "Der Kalender meldet einen Fehler", fix: esc(d.cal.error), act: go("cal", "Kalender öffnen") });
+    if (!!st.stamp_person !== !!st.stamp_zone) out.push({ t: "Stempeln per Handy ist nur halb eingerichtet", fix: "Es braucht <b>beide</b>: Person und Zone. Sonst stempelt die Karte nie von selbst.", act: go("stamp", "Stempeln öffnen") });
+    if (this._warnInfo(d)) out.push({ t: "Du bist sehr lange eingestempelt", fix: "Gehen vergessen? Unter <b>Heute</b> steht „Noch da?“ – dort Gehen eintragen." });
+    if (!Object.keys(st.plan || {}).length) out.push({ t: "Kein normaler Tag eingestellt", fix: "Ohne ihn gibt es kein Soll und keinen „📋 Normaler Tag“-Knopf.", act: go("plan", "Normaler Tag") });
+    else {
+      const first = Object.keys(d.days || {}).sort()[0], miss = [];
+      for (let i = 14; i >= 1; i--) { const iso = szAddDays(d.today, -i); if (first && iso >= first && !d.days[iso] && (st.plan || {})[String(wdOf(iso))]) miss.push(iso); }
+      if (miss.length) out.push({ t: `${miss.length} ${miss.length === 1 ? "Arbeitstag" : "Arbeitstage"} der letzten 2 Wochen ohne Eintrag`, fix: `Laut normalem Tag fehlt: ${miss.slice(0, 6).map((x) => `${WD[wdOf(x)]} ${dm(x)}`).join(", ")}${miss.length > 6 ? " …" : ""}. Antippen zum Nachtragen:`, act: `<button class="btn small" data-a="goday" data-d="${miss[0]}">${ic("calendar-edit")}Zum ersten Tag</button>` });
+    }
+    if ((d.errors || []).length) out.push({ t: `${d.errors.length} ${d.errors.length === 1 ? "Meldung" : "Meldungen"} im Fehler-Protokoll`, fix: "Reinschauen – meist ist es nur ein Kalender, der kurz nicht erreichbar war.", act: go("errors", "Fehler-Protokoll") });
+    if (this._queue.length && this._hass?.connected !== false) out.push({ t: `${this._queue.length} Änderungen warten im Postausgang`, fix: "Die Karte schickt sie gleich los. Bleibt die Zahl stehen, hat Home Assistant sie abgelehnt – siehe Fehler-Protokoll." });
+    return out;
+  }
+  _checkHtml() {
+    const res = this._checks();
+    return `<p class="small">Sucht nach Dingen, die nicht zusammenpassen: Kalender oder Zone weg, Stempeln halb eingerichtet, zu lange eingestempelt, fehlende Arbeitstage, Fehler, wartende Änderungen. Jeder Fund steht einzeln da – mit „so reparierst du's“.</p>
+      ${res.length ? `<p><b>${res.length} ${res.length === 1 ? "Sache" : "Sachen"} gefunden:</b></p>` + res.map((x) => `<div class="finding"><b>⚠️ ${esc(x.t)}</b><div class="small" style="margin:2px 0 0">${x.fix}</div>${x.act ? `<div class="btnrow">${x.act}</div>` : ""}</div>`).join("") : `<p class="okmsg">✅ Alles ok – nichts gefunden. 🎉</p>`}`;
+  }
+  // 📦 Ressourcen: wie viel Platz der Stundenzettel braucht (gerechnet aus dem, was die Karte schon hat – geht auch ohne Netz)
+  _statsHtml() {
+    const d = this._d, kb = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+    let size = 0, local = 0;
+    try { size = new Blob([JSON.stringify({ days: d.days, months_meta: d.months_meta, settings: d.settings, log: d.log })]).size; } catch (_) { /* egal */ }
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(stundenzettel|sz_)/.test(k)) local += (localStorage.getItem(k) || "").length; } } catch (_) { /* egal */ }
+    const days = Object.values(d.days || {}), yrs = new Set(Object.keys(d.days || {}).map((x) => x.slice(0, 4)));
+    const rows = [["Tage", days.length], ["davon Arbeit", days.filter((e) => e.kind === "work").length], ["Jahre", yrs.size], ["Monate mit Lohnabrechnung", Object.values(d.months_meta || {}).filter((m) => m && m.alt != null).length], ["Verlauf-Einträge", (d.log || []).length], ["Fehler-Meldungen", (d.errors || []).length]];
+    return `<p class="small">So viel Platz braucht der Stundenzettel.</p>
+      <table><tr><td>In Home Assistant (ungefähr)</td><td><b>${kb(size)}</b></td></tr>${rows.map(([l, n]) => `<tr><td>${l}</td><td>${n}</td></tr>`).join("")}</table>
+      <table><tr><td>Auf diesem Gerät</td><td><b>${kb(local)}</b></td></tr><tr><td>Im Postausgang</td><td>${this._queue.length}</td></tr></table>`;
   }
   _importHtml(admin) {
     const p = this._impPrev;
@@ -2200,7 +2425,7 @@ class StundenzettelCard extends HTMLElement {
       ["⚖", "So rechnet das Konto", "wie auf dem Papier-Zettel", `<p><b>Summe</b> aller Stunden im Monat − <b>Bezahlt</b> (z. B. 175) = <b>Plus/Minus</b>.<br><b>Ü.-Alt</b> (Stand vom Vormonat) + Plus/Minus + Korrektur = <b>Ü.-Gesamt</b>.</p><p>Im laufenden Monat zeigt <b>„Konto heute“</b> den fairen Stand: Das Soll wird nur für die Arbeitstage bis heute gerechnet. Monate ganz ohne Einträge zählen nicht mit.</p>`],
       ["☕", "Pausen", "automatisch nach Regel", `<p>⚙️ → <b>Pausen-Regeln</b>. Standard: mehr als 0 Std. da → 0,25 Pause, mehr als 6 Std. → 0,50 Pause. Also 6:30–12:00 = 5,25 Std. und 6:30–16:15 = 9,25 Std.</p><p>Oder <b>nach Uhrzeit beim Gehen</b>: z. B. gehen bis 12:00 → 0,25 Pause, gehen nach 12:00 → 0,50 Pause. Beim Umschalten stellt die Karte die Standard-Regeln passend um.</p>`],
       ["💶", "Lohnabrechnung", "Ü.-Alt vom Chef eintragen", `<p>Unter <b>Monat → Lohnabrechnung / Korrektur</b> trägst du bei <b>Ü.-Alt laut Lohnabrechnung</b> den Überstunden-Stand vom Chef ein. Ab dann rechnet die Karte mit seiner Zahl weiter. Im Zettel siehst du klein, was die Karte selbst gerechnet hätte und wie groß die Abweichung ist.</p><p>Am Monatsanfang erinnert dich die Karte unter Heute daran (abschaltbar unter ⚙️ → Bezahlte Stunden).</p>`],
-      ["📊", "Statistik", "Kurven, Wochentage, Rekorde", `<p>Der Reiter <b>Statistik</b> zeigt dein Überstunden-Konto als Kurve, die Stunden pro Monat mit Soll-Linie, deine Wochentage (wie lange im Schnitt, wann meistens Feierabend), Urlaub und Krank pro Jahr und deine Rekorde. Oben wählst du ein Jahr oder <b>Alle Jahre</b>.</p>`],
+      ["📊", "Statistik", "Kurven, Wochentage, Rekorde", `<p>Der Reiter <b>Statistik</b> zeigt dein Überstunden-Konto als Kurve, die Stunden pro Monat mit Soll-Linie, deine Wochentage (wie lange im Schnitt, wann meistens Feierabend), Urlaub und Krank pro Jahr und deine Rekorde. Darüber wählst du in der Ausklappliste ein Jahr oder <b>Alle Jahre</b>.</p><p>🟩 <b>Jahres-Kacheln</b>: jeder Tag ein Kästchen – je dunkler, desto länger gearbeitet. Antippen springt zum Tag. 📍 <b>Orte & Tätigkeiten</b>: wie oft du wo warst – diesen Monat, dieses Jahr und insgesamt (aus deinen Notizen „Ort - Tätigkeit“).</p><p>🟣 Oben stehen Reiter wie in der Einkaufsliste: <b>Konto, Monate, Kacheln, Wochentage, Orte, Urlaub &amp; Krank, Rekorde</b> – ein Tipp zeigt genau diesen Teil.</p>`],
       ["🗓", "Korrektur & Soll", "ausgezahlt, geschenkt, anderer Monat", `<p>Unter <b>Monat</b> → <b>Korrektur / Soll</b>: z. B. „−20, ausgezahlt“. Oder für genau diesen Monat ein anderes Soll. Früher wurden weniger Stunden bezahlt? ⚙️ → <b>Bezahlte Stunden</b> → <b>Früher anders</b>.</p>`],
       ["📥", "Alten Zettel übernehmen", "einfach Text einfügen", `<p>⚙️ → <b>Import</b>: In Google Tabellen alles markieren, kopieren, einfügen, <b>Vorschau</b>, <b>Übernehmen</b>. Aus Google Tabellen oder Excel kommen auch die Monatswerte mit (Summe, Ü.-Alt, Ü.-Gesamt, 8 Stunden und →) – jeder alte Monat sieht dann genau so aus wie auf dem Zettel. Fehlen die, stellst du mit <b>„Konto stellen“</b> den Stand eines Monats ein.</p>`],
       ["🖨", "Drucken, Teilen & CSV", "für den Chef oder die Steuer", `<p>Unter <b>Monat</b> oder <b>Jahr</b> → <b>Drucken & Teilen</b>: als PDF (z. B. per WhatsApp oder Mail, auf dem iPhone über Teilen → Drucken), direkt drucken oder als Text. <b>CSV</b> (für Excel) gibt es unter Monat. Unter ⚙️ → Import & Sicherung gibt es <b>alles</b> als CSV.</p>`],
@@ -2504,6 +2729,22 @@ class StundenzettelCard extends HTMLElement {
       case "vnote": this._vplan = { ...this._vplan, note: el.value }; return;
       case "vpick": { const [from, to] = String(v).split("|"); this._vplan = { ...this._vplan, from, to, kind: "urlaub" }; this._redraw(); this.shadowRoot.querySelector(".pagehost")?.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
       case "search": this._search = { q: this._search?.q || "" }; this._vplan = null; this._open = null; this._redraw(); setTimeout(() => this.shadowRoot.querySelector(".nsearch")?.focus(), 80); return;
+      case "sttab": this._statTab = v; return this._redraw(); // 📊 Statistik-Reiter wechseln (wie in der Einkaufsliste)
+      case "npall": if (this._npAll.has(v)) this._npAll.delete(v); else this._npAll.add(v); return this._redraw();
+      case "goday": this._month = iso.slice(0, 7); this._view = "monat"; this._open = null; this._redraw(); return this._scrollTo(iso); // 🟩 Kästchen → zum Tag
+      case "warnok": store.put("sz_warn_ok" + this._sfx, Number(v)); return this._redraw(); // ⏰ „Bin noch da“ – für diesen Stempel nicht mehr fragen
+      case "warnout": { // ⏰ Gehen vergessen → Tag mit der richtigen Uhrzeit eintragen (statt 23:59)
+        const w = this._warnInfo(d); if (!w) return this._redraw();
+        const b = this.shadowRoot.querySelector('input[data-w="end"]')?.value, s0 = w.stamp, e = d.days[s0.date];
+        if (!b) return this._toast("⚠️ Bitte eine Uhrzeit für Gehen eintragen");
+        let a = szMin(s0.in);
+        if (e?.kind === "work" && e.source === "stamp" && e.start) a = Math.min(a, szMin(e.start)); // 2. Besuch am Tag: Anfang bleibt der erste
+        if (szMin(b) < a) return this._toast(`⚠️ Gehen muss nach Kommen (${szHhmm(a)}) sein`);
+        const op = { type: "day_set", date: s0.date, kind: "work", start: szHhmm(a), end: b, note: e?.note || s0.note || "" };
+        if (e?.kind === "work" && e.pause_set && e.source !== "calendar") op.pause = e.pause;
+        if (await this._send({ type: "stamp_cancel" }, op)) this._toast(`🏁 ${s0.date === d.today ? "Heute" : dm(s0.date)} ${szHhmm(a)}–${b} eingetragen`);
+        return;
+      }
       case "gonote": this._search = null; this._month = iso.slice(0, 7); this._view = "monat"; this._noteOpen = iso; this._open = null; this._redraw(); return this._scrollTo(iso);
       case "cfgo": this._month = iso.slice(0, 7); this._view = "monat"; this._open = iso; this._fkind = null; this._redraw(); return this._scrollTo(iso);
       case "cfok": return this._set("conflict_ok", [...(st.conflict_ok || []), v]);
@@ -2530,7 +2771,7 @@ class StundenzettelCard extends HTMLElement {
       case "payslip": this._month = v; this._view = "monat"; this._monthForm = true; this._open = null; return this._redraw();
       case "payslipno": store.put("sz_payslip_no" + this._sfx, v); return this._redraw();
       case "unsheet": if (szConfirm("Diesen Monat mit den Tagen in der Karte neu rechnen statt mit den Zahlen vom alten Zettel?")) this._send({ type: "month_set", month: this._month, sheet: null }); return;
-      case "statyear": this._statYear = el.value; return this._redraw();
+      case "statyear": this._statYear = v || el.value; return this._redraw();
       case "kg": {
         const root = this.shadowRoot, iso = this._selDay(), e = d.days[iso];
         const a = root.querySelector('input[data-a="kg"][data-v="start"]')?.value, b = root.querySelector('input[data-a="kg"][data-v="end"]')?.value;

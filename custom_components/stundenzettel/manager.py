@@ -49,6 +49,7 @@ from .const import (
     HOLIDAY_AHEAD_DAYS,
     KINDS,
     MAX_RANGE_DAYS,
+    PLAN_AHEAD_DAYS,
     RANGE_KINDS,
     MAX_IMPORT_CHARS,
     MAX_LOG,
@@ -458,6 +459,8 @@ class StundenzettelManager:
         self._hol_key: tuple[str, str] | None = None  # (Kalender, Tag) – einmal am Tag neu holen reicht
         self._cal_work: set[str] = set()  # 📅 Tage mit Termin „Arbeiten“ (letzter Abgleich)
         self._cal_abs: dict[str, str] = {}  # 📅 Tage mit Termin „Urlaub“/„Krank“ im Kalender
+        self._cal_ahead: dict[str, dict[str, Any]] = {}  # 🔮 kommende Termine „Arbeiten“ (nur angeschaut, nie gespeichert)
+        self._cal_ahead_abs: dict[str, str] = {}  # 🔮 kommende Tage mit „Urlaub“/„Krank“ im Kalender
 
     # ------------------------------------------------------------------ 💾 Laden & Speichern
     async def async_load(self) -> None:
@@ -659,6 +662,74 @@ class StundenzettelManager:
             "today": {**today, **day_hours(today, self.settings)} if today else None,
             "days": len(self.data["days"]),
         }
+
+    # ------------------------------------------------------------------ 🔮 Was steht an? (Sensoren „Nächster Arbeitsbeginn“ + „Feierabend geplant“)
+    def planned_day(self, d: date) -> dict[str, Any] | None:
+        """🔮 Wird an diesem Tag gearbeitet – und wann? Reihenfolge: Eintrag im Stundenzettel → Termin „Arbeiten“ → normaler Tag (⚙️ Wochenplan).
+        Urlaub, Krank, Frei, Feiertage (auch aus dem Feiertags-Kalender) und Urlaub/Krank im Kalender → None."""
+        iso = d.isoformat()
+        e = self.data["days"].get(iso)
+        if e:
+            kind = e.get("kind", "work")
+            if kind in ("work", "urlaub_halb") and e.get("start") and e.get("end"):
+                end = e.get("end2") if e.get("start2") and e.get("end2") else e["end"]  # ✂️ geteilter Tag: Feierabend nach dem 2. Block
+                return {"start": e["start"], "end": end, "source": "eintrag", "note": e.get("note")}
+            return None  # 🏖️ Urlaub, Krank, Frei, Feiertag, Pauschal → kein normaler Arbeitstag
+        if iso in self.holidays or iso in self._cal_ahead_abs or iso in self._cal_abs:
+            return None
+        if iso in self._cal_ahead:
+            c = self._cal_ahead[iso]
+            return {"start": c["start"], "end": c["end"], "source": "kalender", "note": c.get("note")}
+        plan = (self.settings.get("plan") or {}).get(str(d.isoweekday()))
+        if plan and len(plan) == 2 and minutes(plan[0]) is not None and minutes(plan[1]) is not None:
+            return {"start": plan[0], "end": plan[1], "source": "plan", "note": None}
+        return None
+
+    @staticmethod
+    def _at(d: date, t: str) -> datetime:
+        m = minutes(t) or 0
+        return datetime.combine(d, datetime.min.time(), dt_util.get_default_time_zone()) + timedelta(minutes=m)
+
+    def next_work(self) -> dict[str, Any] | None:
+        """🔮 Nächster Arbeitsbeginn ab jetzt (heute später oder an einem der nächsten Tage)."""
+        now = dt_util.now()
+        stamp = self.data.get("stamp")
+        for i in range(PLAN_AHEAD_DAYS + 1):
+            d = now.date() + timedelta(days=i)
+            if i == 0 and (stamp or self.data["days"].get(d.isoformat(), {}).get("source") == "stamp"):
+                continue  # ⏱️ heute schon gestempelt → heute fängt nichts mehr an
+            p = self.planned_day(d)
+            if not p:
+                continue
+            at = self._at(d, p["start"])
+            if at > now:
+                return {**p, "at": at, "date": d.isoformat(), "end_at": self._at(d, p["end"])}
+        return None
+
+    def end_today(self) -> dict[str, Any] | None:
+        """🏁 Feierabend heute: Ende des heutigen Arbeitstags (eingestempelt ohne Eintrag → Ende laut Kalender bzw. Wochenplan)."""
+        today = dt_util.now().date()
+        stamp = self.data.get("stamp")
+        p = self.planned_day(today)
+        if p is None and stamp and stamp.get("date") == today.isoformat():
+            plan = (self.settings.get("plan") or {}).get(str(today.isoweekday()))
+            if plan and len(plan) == 2:
+                p = {"start": stamp.get("in"), "end": plan[1], "source": "plan", "note": None}
+        if not p:
+            return None
+        return {**p, "at": self._at(today, p["end"]), "stamped_in": bool(stamp)}
+
+    def stamp_overdue(self) -> dict[str, Any] | None:
+        """⏰ Stempel-Wächter: schon verdächtig lange eingestempelt (z. B. Gehen vergessen)? Grenze = ⚙️ stamp_warn Std., 0 = aus."""
+        stamp = self.data.get("stamp")
+        warn = float(num(self.settings.get("stamp_warn"), 0) or 0)
+        if not stamp or warn <= 0 or not _DATE_RE.match(str(stamp.get("date", ""))) or minutes(stamp.get("in")) is None:
+            return None
+        since = self._at(date.fromisoformat(stamp["date"]), stamp["in"])
+        hours = (dt_util.now() - since).total_seconds() / 3600
+        if hours < warn:
+            return None
+        return {"since": since, "date": stamp["date"], "in": stamp["in"], "hours": r2(hours)}
 
     def snapshot(self) -> dict[str, Any]:
         if self._snap_cache and self._snap_cache[0] == self._rev and self._snap_cache[1].get("_day") == self.today().isoformat():
@@ -1086,10 +1157,24 @@ class StundenzettelManager:
                 self.cal_status = {**self.cal_status, "ok": False, "error": f"Kalender {st['calendar']} nicht gefunden"}
             else:
                 try:
-                    all_events = await self._events(ent, start, end)
-                    events = [e for e in all_events if self._match(e)]
+                    ahead = datetime.combine(today + timedelta(days=PLAN_AHEAD_DAYS + 1), datetime.min.time(), tz)
+                    all_events = await self._events(ent, start, ahead)  # 🔮 gleich ein Stück weiter nach vorne schauen (Sensor „Nächster Arbeitsbeginn“)
+                    events = []
+                    self._cal_ahead = {}
+                    for ev in all_events:
+                        if not self._match(ev):
+                            continue
+                        a, b = _local(ev.start), _local(ev.end)
+                        if a is not None and a.date() >= end.date():  # 🔮 weiter weg: nur merken, nicht in die Liste schreiben
+                            if b is not None:
+                                note, _p = parse_desc(getattr(ev, "description", None))
+                                self._cal_ahead.setdefault(a.date().isoformat(), {
+                                    "start": a.strftime("%H:%M"), "end": b.strftime("%H:%M") if b.date() == a.date() else "23:59", "note": note or None})
+                            continue
+                        events.append(ev)
                     self.cal_status = {"ok": True, "last": int(time.time() * 1000), "error": None, "can": self._features(ent)}
                     self._cal_abs = self._absence_days(all_events, start.date(), end.date())  # ⚠️ für den Konflikt-Hinweis
+                    self._cal_ahead_abs = self._absence_days(all_events, end.date(), ahead.date())  # 🔮 kommender Urlaub/Krank im Kalender
                     seen_days = set()
                     for ev in events:
                         a, b = _local(ev.start), _local(ev.end)
